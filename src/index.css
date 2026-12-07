@@ -1,0 +1,289 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+   Daflow design tokens — "Current"
+   Static scales live in @theme; semantic tokens point at CSS variables
+   that flip between light and dark, so components rarely need dark:.
+------------------------------------------------------------------- */
+@theme {
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Bricolage Grotesque", "Geist", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #e8f8f3;
+  --color-brand-100: #c7eee2;
+  --color-brand-200: #93dec8;
+  --color-brand-300: #55c9aa;
+  --color-brand-400: #1fb592;
+  --color-brand-500: #00a383;
+  --color-brand-600: #008a6f;
+  --color-brand-700: #006f5a;
+  --color-brand-800: #075848;
+  --color-brand-900: #0a483c;
+
+  --color-mango-50: #fff7e6;
+  --color-mango-100: #ffeac2;
+  --color-mango-300: #ffcb66;
+  --color-mango-400: #ffbd3d;
+  --color-mango-500: #ffb01f;
+  --color-mango-600: #e08f00;
+  --color-mango-700: #b06d00;
+
+  --color-iris-50: #f0eeff;
+  --color-iris-100: #e0dcff;
+  --color-iris-400: #8f83ff;
+  --color-iris-500: #6d5dfc;
+  --color-iris-600: #5544e6;
+
+  --color-coral-50: #fff0f0;
+  --color-coral-100: #ffdcdd;
+  --color-coral-400: #f77a80;
+  --color-coral-500: #f0505a;
+  --color-coral-600: #d63642;
+
+  --radius-shell: 1.5rem;
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+
+  --ease-flow: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-shimmer: shimmer 1.6s var(--ease-flow) infinite;
+
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-on-primary: var(--on-primary);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --canvas: #f1f5f4;
+  --surface: #ffffff;
+  --surface-2: #f6f9f8;
+  --surface-3: #ebf1ef;
+  --line: #e1e8e6;
+  --line-strong: #cbd6d3;
+  --ink: #0e1b26;
+  --ink-soft: #2a3a46;
+  --muted: #5e6b78;
+  --faint: #93a0a9;
+  --primary: #00a383;
+  --primary-hover: #008a6f;
+  --primary-soft: #e3f6f0;
+  --primary-ink: #006f5a;
+  --on-primary: #ffffff;
+  --ring: rgb(0 163 131 / 0.28);
+
+  --chart-1: #00a383;
+  --chart-2: #6d5dfc;
+  --chart-3: #ffb01f;
+  --chart-4: #f0505a;
+  --chart-grid: rgb(14 27 38 / 0.07);
+
+  --shadow-float: 0 1px 2px rgb(14 27 38 / 0.04), 0 8px 24px -12px rgb(14 27 38 / 0.12);
+  --shadow-pop: 0 2px 6px rgb(14 27 38 / 0.06), 0 24px 48px -16px rgb(14 27 38 / 0.22);
+
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #091316;
+  --surface: #0f1d21;
+  --surface-2: #132428;
+  --surface-3: #183035;
+  --line: #1f3439;
+  --line-strong: #2b464c;
+  --ink: #e8f1ef;
+  --ink-soft: #c3d3d0;
+  --muted: #8ea4a3;
+  --faint: #5f7777;
+  --primary: #22c7a0;
+  --primary-hover: #45d6b3;
+  --primary-soft: rgb(34 199 160 / 0.13);
+  --primary-ink: #5fe0c0;
+  --on-primary: #04211b;
+  --ring: rgb(34 199 160 / 0.35);
+
+  --chart-1: #22c7a0;
+  --chart-2: #9488ff;
+  --chart-3: #ffbd3d;
+  --chart-4: #f77a80;
+  --chart-grid: rgb(232 241 239 / 0.07);
+
+  --shadow-float: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -14px rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 2px 8px rgb(0 0 0 / 0.35), 0 28px 56px -18px rgb(0 0 0 / 0.7);
+
+  color-scheme: dark;
+}
+
+/* Arabic uses Readex Pro for both text and display */
+html[dir="rtl"] {
+  --font-sans: "Readex Pro", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Readex Pro", "Geist", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--canvas);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--primary-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * Big figures are set at line-height 1 (leading-none). Readex Pro's Arabic letters, like the ج of ج.م,
+   * reach below that 1em line, so a clip box around the figure (truncate) cut them off. This gives the
+   * figure's box room below the line and takes it back with a negative margin: nothing moves, and the box
+   * holds everything drawn, so no clip on it can cut the letters. FitFigure carries it.
+   */
+  .figure-room {
+    padding-bottom: 0.3em;
+    margin-bottom: -0.3em;
+  }
+
+  .shadow-float {
+    box-shadow: var(--shadow-float);
+  }
+
+  .shadow-pop {
+    box-shadow: var(--shadow-pop);
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface-3) 0%, var(--surface-2) 50%, var(--surface-3) 100%);
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+    border-radius: 0.5rem;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* ------------------------------------------------------------------
+   Toasts (components/ui/toast): the time-left bar drains toward the
+   reading-start edge. Timing itself is done in JS, so this is visual only.
+------------------------------------------------------------------- */
+.toast-progress {
+  transform-origin: left;
+  animation-name: toast-drain;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  opacity: 0.85;
+}
+[dir="rtl"] .toast-progress {
+  transform-origin: right;
+}
+@keyframes toast-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Theme switch: the new theme is revealed by a growing circle (see ThemeContext) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0e1b26 !important;
+  }
+}

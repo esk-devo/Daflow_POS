@@ -1,0 +1,100 @@
+{
+  "common": { "appName": "Daflow POS" },
+  "cart": {
+    "clearConfirm": "Clearing the cart discards this sale's payment key. If a payment was just attempted, check the orders first."
+  },
+  "payment": {
+    "unknownResult": "No answer from the server, so the sale may have been recorded. Press Confirm again with the same cart. Do not ring it up again from scratch."
+  },
+  "server": {
+    "unreachable": "Can't reach the server",
+    "unreachableHelp": "Check the connection, then try again. Your cart is saved.",
+    "retry": "Retry"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Enter your details to access the POS",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in...",
+    "showPassword": "Show",
+    "hidePassword": "Hide"
+  },
+  "shift": {
+    "title": "Open shift",
+    "openedAt": "Opened at",
+    "end": "End shift",
+    "chooseRegister": "Choose a register",
+    "refresh": "Refresh",
+    "noRegisters": "No free register in your branch right now",
+    "openingCash": "Opening cash",
+    "openingCashHelp": "Cash already in the drawer for change. Leave 0 if it's empty.",
+    "notes": "Notes (optional)",
+    "open": "Open shift",
+    "opening": "Opening...",
+    "invalidCash": "Opening cash must be 0 or more"
+  },
+  "cash": {
+    "button": "Cash in/out",
+    "title": "Cash movement",
+    "in": "Cash in",
+    "out": "Cash out",
+    "amount": "Amount",
+    "reason": "Reason",
+    "reasonHelp": "At least 3 characters",
+    "invalidAmount": "Amount must be greater than 0",
+    "reasonTooShort": "Write a reason of at least 3 characters",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving...",
+    "fallbackError": "Unexpected error"
+  },
+  "close": {
+    "title": "End shift",
+    "help": "Count the cash in the drawer and enter the amount you counted",
+    "cash": "Cash you counted",
+    "notes": "Notes (optional)",
+    "invalidCash": "Enter the amount you counted",
+    "review": "Review",
+    "cancel": "Cancel",
+    "confirmTitle": "Confirm end of shift",
+    "confirmText": "Once confirmed, you can't go back to this shift",
+    "back": "Back",
+    "confirm": "Confirm and end",
+    "closing": "Ending...",
+    "fallbackError": "Unexpected error"
+  },
+  "zreport": {
+    "heading": "Shift report (Z)",
+    "print": "Print",
+    "done": "Done, new shift",
+    "notFound": "Could not load the report",
+    "status": {
+      "matched": "Cash matches",
+      "overage": "Cash over",
+      "shortage": "Cash short"
+    },
+    "rows": {
+      "openingBalance": "Opening balance",
+      "cashSales": "Cash sales",
+      "cardSales": "Card sales",
+      "otherSales": "Other sales",
+      "totalSales": "Total sales",
+      "orders": "Orders",
+      "discounts": "Discounts",
+      "tax": "Tax",
+      "cashIn": "Cash in",
+      "cashOut": "Cash out",
+      "expectedCash": "Expected cash",
+      "actualCash": "Counted cash",
+      "difference": "Difference",
+      "invoices": "Invoice numbers",
+      "paymentMethods": "Payment methods"
+    }
+  },
+  "logout": {
+    "button": "Sign out",
+    "confirm": "Your shift stays open; you'll return to it when you sign in"
+  }
+}

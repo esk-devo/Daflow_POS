@@ -1,0 +1,75 @@
+export interface PosBranch {
+  _id: string
+  name: string
+  nameAr: string
+  code: string
+}
+
+export interface PosRegister {
+  _id: string
+  name: string
+  nameAr: string
+  code: string
+}
+
+export interface PosShift {
+  _id: string
+  shiftNumber: string
+  status: 'open' | 'closed'
+  openedAt: string
+  openingBalance: number
+  expectedCash: number
+  register?: PosRegister
+  branch?: PosBranch
+}
+
+export interface PosUser {
+  _id: string
+  name: string
+  nameAr: string
+  email: string
+  role: { name: string; nameAr: string }
+  isAdmin: boolean
+  permissions: string[]
+}
+
+export interface PosSession {
+  accessToken: string
+  user: PosUser
+  branch: PosBranch
+  activeShift: PosShift | null
+}
+
+// --- Slice 2: Catalog ---
+export interface PosCategory { _id: string; name: string; nameAr: string; image?: string }
+export interface PosBrand { _id: string; name: string; nameAr: string; image?: string }
+export interface PosPaymentMethod { _id: string; name: string; nameAr: string; type: string; logo?: string; requiresReferenceNumber: boolean; isDefault: boolean }
+export interface PosDiscount { _id: string; name: string; nameAr: string; code: string; type: 'percentage' | 'fixed'; value: number; minOrderAmount: number; maxDiscountAmount: number; appliesTo: 'sale' | 'products' }
+export interface PosCurrency { code: string; symbol: string; symbolAr: string }
+
+// --- Slice 2: Product ---
+export interface PosTaxInfo { name: string; nameAr: string; rate: number; type: string; includedInPrice: boolean; shownInPrice: boolean }
+export interface PosVariation { _id: string; sku: string; attributes: { name: string; value: string }[]; price: number; priceWithTax: number; priceShown: number; taxInPrice: boolean; image?: string; isActive: boolean; stock: number }
+export interface PosProduct { _id: string; name: string; nameAr: string; code: string; mainImage?: string; price: number; priceWithTax: number; priceShown: number; taxInPrice: boolean; hasVariations: boolean; stock: number; category?: PosCategory; brand?: PosBrand; taxes: PosTaxInfo[]; variations: PosVariation[] }
+
+// --- Slice 2: Bundle ---
+export interface PosBundleItemVariation { _id: string; sku: string; attributes: { name: string; value: string }[]; price: number; image?: string; isActive: boolean; stock: number }
+export interface PosBundleItemProduct { _id: string; name: string; nameAr: string; hasVariations: boolean; variations: PosBundleItemVariation[] }
+export interface PosBundleItem { index: number; product: PosBundleItemProduct; variation: PosBundleItemVariation | null; quantity: number }
+export interface PosBundle { _id: string; name: string; nameAr: string; code: string; image?: string; price: number; priceWithTax: number; priceShown: number; taxInPrice: boolean; originalPrice: number; originalPriceShown: number; items: PosBundleItem[]; available: number }
+
+// --- Slice 2: Cart ---
+export interface CartProductLine { type: 'product'; productId: string; variationId?: string; quantity: number }
+export interface CartBundleLine { type: 'bundle'; bundleId: string; quantity: number; choices: { itemIndex: number; variationId: string }[] }
+export type CartLine = CartProductLine | CartBundleLine
+
+// --- Slice 2: Quote ---
+export interface QuoteLine { key: string; kind: 'product' | 'bundle'; productId?: string; bundleId?: string; variationId?: string; name: string; nameAr: string; attributes: string; image?: string; quantity: number; unitPriceNoAddedTax: number; lineBeforeDiscountNoAddedTax: number; lineNoAddedTax: number; taxInPrice: boolean; unitPriceWithTax: number; lineTotalBeforeDiscount: number; lineTotal: number; discount: number }
+export interface QuoteTotals { subtotal: number; productDiscount: number; discount: number; tax: number; taxIncluded: number; taxAdded: number; grandTotal: number; itemsWithTax: number; discountWithTax: number; itemsNoAddedTax: number; discountNoAddedTax: number; taxShown: number }
+export interface QuoteDiscount { id: string; name: string; nameAr: string; type: string; value: number; amount: number }
+export interface QuoteTaxRow { id: string; name: string; nameAr: string; amount: number }
+export interface PosQuote { lines: QuoteLine[]; discount?: QuoteDiscount; taxes: QuoteTaxRow[]; totals: QuoteTotals; stockNeeds: { product: string; variation?: string; quantity: number; label: string }[] }
+
+// --- Slice 2: Receipt ---
+export interface ReceiptLine { key: string; kind: 'product' | 'bundle'; name: string; nameAr: string; attributes: string; quantity: number; unitPrice: number; unitFinalPrice: number; discount: number; tax: number; lineTotal: number; unitPriceWithTax: number; lineTotalBeforeDiscount: number; items?: { name: string; nameAr: string; attributes: string; quantity: number }[] }
+export interface PosReceipt { orderId: string; orderNumber: string; invoiceNumber: number; invoiceDate: string; createdAt: string; branch: { name: string; nameAr: string; address?: string; phone?: string }; register: { name: string; nameAr: string }; cashier: { name: string; nameAr: string }; lines: ReceiptLine[]; discount?: { name: string; nameAr: string; type: string; value: number; amount: number }; taxes: { name: string; nameAr: string; amount: number }[]; totals: { subtotal: number; productDiscount: number; discount: number; tax: number; taxIncluded: number; taxAdded: number; grandTotal: number; itemsWithTax: number; discountWithTax: number }; payments: { name: string; nameAr: string; type: string; amount: number; reference?: string }[]; cashReceived?: number; change?: number; customer?: { name: string; phone: string }; currency: PosCurrency }
