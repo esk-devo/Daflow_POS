@@ -53,7 +53,7 @@ export function ReturnFormPage() {
   const isAr = i18n.language === 'ar'
   const navigate = useNavigate()
 
-  const [data, setData] = useState<{ lookup: ReturnLookup; methods: PosPaymentMethod[] } | null>(null)
+  const [data, setData] = useState<{ lookup: ReturnLookup; methods: PosPaymentMethod[]; unanswered: boolean } | null>(null)
   const [error, setError] = useState<Failure | null>(null)
   const [retry, setRetry] = useState(0)
   const [pending, setPending] = useState(false)
@@ -67,7 +67,15 @@ export function ReturnFormPage() {
       apiClient.get('/returns/lookup', { params: { orderId }, signal }),
       apiClient.get('/catalog', { signal }),
     ])
-      .then(([sale, catalog]) => setData({ lookup: sale.data.data, methods: catalog.data.data.paymentMethods }))
+      .then(([sale, catalog]) => {
+        const stored = loadReturnDraft()
+        setData({
+          lookup: sale.data.data,
+          methods: catalog.data.data.paymentMethods,
+          // Read once, so the form stays up after the resend is answered
+          unanswered: stored?.orderId === orderId && stored?.sent === true,
+        })
+      })
       .catch((err) => {
         if (!signal.aborted) setError((err as ApiError).response ?? 'no-answer')
       })
@@ -76,7 +84,8 @@ export function ReturnFormPage() {
 
   const notFound = typeof error === 'object' && error?.status === 404
   const body = typeof error === 'object' ? error?.data : undefined
-  const blocked = data?.lookup.blocked
+  // An unanswered return may be what blocks the sale now: the form must stay to resend it
+  const blocked = data?.unanswered ? null : data?.lookup.blocked
 
   return (
     // Hidden on paper, so only the return receipt (placed in body) is printed
@@ -183,7 +192,13 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
   const [failure, setFailure] = useState<Failure | null>(() => (draft.sent ? 'no-answer' : null))
   const [result, setResult] = useState<ReturnResult | null>(null)
 
-  const totalP = rows.reduce((sum, r) => sum + rowRefund(r, draft.quantities[r.key] ?? 0), 0)
+  // Sent without a clear answer: read-only until the same return is answered
+  const locked = draft.sent
+  const readOnly = pending || locked
+  // A locked total is the one sent; the lines may already include that return
+  const totalP = locked
+    ? draft.refunds.reduce((sum, r) => sum + toPiastres(r.amount), 0)
+    : rows.reduce((sum, r) => sum + rowRefund(r, draft.quantities[r.key] ?? 0), 0)
   // A single refund row always carries the full total (a sent one keeps what was sent)
   const withFullAmount = (list: RefundRow[]) =>
     list.length === 1 ? [{ ...list[0], amount: money(totalP) }] : list
@@ -350,7 +365,7 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
                 <button
                   type="button"
                   aria-label={t('returns.decrease')}
-                  disabled={pending || count <= 0}
+                  disabled={readOnly || count <= 0}
                   onClick={() => setQuantity(row, count - 1)}
                   className="size-11 rounded-control border border-line text-xl text-ink disabled:opacity-40"
                 >
@@ -360,7 +375,7 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
                 <button
                   type="button"
                   aria-label={t('returns.increase')}
-                  disabled={pending || count >= row.max}
+                  disabled={readOnly || count >= row.max}
                   onClick={() => setQuantity(row, count + 1)}
                   className="size-11 rounded-control border border-line text-xl text-ink disabled:opacity-40"
                 >
@@ -372,7 +387,7 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
         })}
       </ul>
 
-      <fieldset disabled={pending} className={cardClass}>
+      <fieldset disabled={readOnly} className={cardClass}>
         <label className="block space-y-1 text-ink-soft">
           <span className="block">{t('returns.reason')}</span>
           <select
@@ -399,7 +414,7 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
         </label>
       </fieldset>
 
-      <fieldset disabled={pending} className={cardClass}>
+      <fieldset disabled={readOnly} className={cardClass}>
         <legend className="sr-only">{t('returns.refunds')}</legend>
         {refunds.map((row) => (
           <div key={row.id} className="space-y-2 rounded-control border border-line p-3">
@@ -488,8 +503,11 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
         </div>
       </fieldset>
 
-      {failure && (
-        <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">{errorText()}</p>
+      {(failure || locked) && !pending && !result && (
+        <div role="alert" className="space-y-1 rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
+          {locked && <p className="font-medium">{t('returns.lockedWarning')}</p>}
+          {failure && <p>{errorText()}</p>}
+        </div>
       )}
 
       <button

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ReturnsTabs } from '../../components/features/returns/ReturnsTabs'
 import { OrdersHeader } from '../../components/layout/OrdersHeader'
 import { apiClient } from '../../utils/apiClient'
+import { loadReturnDraft, removeReturnDraft } from '../../utils/returnStorage'
 import type { ReturnLookup } from '../../types'
 
 type ApiError = { response?: { status?: number; data?: { message?: string; messageAr?: string } } }
@@ -31,6 +32,9 @@ export function ReturnLookupPage() {
     try {
       const res = await apiClient.get('/returns/lookup', { params, timeout: 15_000 })
       const data = res.data.data as ReturnLookup
+      // A fresh lookup of the sale drops its unanswered return
+      const stored = loadReturnDraft()
+      if (stored?.sent && stored.orderId === data.sale.orderId) removeReturnDraft()
       if (data.blocked) setProblem({ blocked: data.blocked })
       // The form fetches the sale again by its id, so a reload there still works
       else navigate(`/returns/new/${data.sale.orderId}`)

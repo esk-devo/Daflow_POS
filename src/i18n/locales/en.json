@@ -96,6 +96,7 @@
     }
   },
   "returns": {
+    "lockedWarning": "The previous return may already be recorded. Check the returns list before making a new one.",
     "newReturn": "New return",
     "list": "Returns list",
     "search": "Return or order number",
