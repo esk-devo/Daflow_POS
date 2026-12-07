@@ -29,8 +29,8 @@ export function ReceiptView({ receipt }: { receipt: PosReceipt }) {
     </>
   )
 
-  const createdAt = new Date(receipt.createdAt).toLocaleString(isAr ? 'ar-EG' : 'en-US', {
-    dateStyle: 'short',
+  // Time only, the date has its own row. "nu-latn" keeps the digits 0-9 in Arabic
+  const time = new Date(receipt.createdAt).toLocaleTimeString(isAr ? 'ar-EG-u-nu-latn' : 'en-US', {
     timeStyle: 'short',
     hour12: true,
   })
@@ -50,7 +50,7 @@ export function ReceiptView({ receipt }: { receipt: PosReceipt }) {
         <Row label={isAr ? 'تاريخ الفاتورة' : 'Invoice date'}>
           <bdi dir="ltr">{receipt.invoiceDate}</bdi>
         </Row>
-        <Row label={isAr ? 'الوقت' : 'Time'}>{createdAt}</Row>
+        <Row label={isAr ? 'الوقت' : 'Time'}>{time}</Row>
         <Row label={isAr ? 'نقطة البيع' : 'Register'}>{nameOf(receipt.register)}</Row>
         <Row label={isAr ? 'الكاشير' : 'Cashier'}>{nameOf(receipt.cashier)}</Row>
       </section>

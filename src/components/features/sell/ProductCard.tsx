@@ -3,10 +3,10 @@ import type { PosProduct } from '../../../types'
 
 interface Props {
   product: PosProduct
-  onAdd: (p: PosProduct) => void
+  onOpen: (p: PosProduct) => void
 }
 
-export function ProductCard({ product, onAdd }: Props) {
+export function ProductCard({ product, onOpen }: Props) {
   const { i18n } = useTranslation()
   const isEn = i18n.language === 'en'
   const name = isEn ? product.name : product.nameAr
@@ -14,7 +14,7 @@ export function ProductCard({ product, onAdd }: Props) {
   return (
     <button
       type="button"
-      onClick={() => onAdd(product)}
+      onClick={() => onOpen(product)}
       className="flex flex-col min-h-36 overflow-hidden rounded-card bg-surface text-start transition-shadow hover:shadow-[var(--shadow-pop)]"
     >
       {product.mainImage ? (

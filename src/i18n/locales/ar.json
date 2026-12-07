@@ -3,6 +3,98 @@
   "cart": {
     "clearConfirm": "إفراغ العربة يلغي مفتاح الدفع الخاص بهذه العملية. لو كانت هناك محاولة دفع منذ قليل، راجع الطلبات أولاً."
   },
+  "scan": {
+    "label": "امسح الباركود أو اكتب الكود",
+    "soldOut": "نفدت الكمية",
+    "unavailable": "هذا الصنف غير متاح للبيع",
+    "error": "تعذّر البحث عن الكود، حاول مرة أخرى"
+  },
+  "search": {
+    "label": "ابحث بالاسم أو الكود",
+    "clear": "مسح البحث",
+    "empty": "لا توجد منتجات"
+  },
+  "orders": {
+    "nav": "الأوردرات",
+    "details": "تفاصيل الطلب",
+    "backToSell": "العودة للبيع",
+    "backToList": "العودة للقائمة",
+    "from": "من تاريخ",
+    "to": "إلى تاريخ",
+    "invoice": "رقم الفاتورة",
+    "search": "رقم الطلب أو العميل أو الهاتف",
+    "cashier": "الكاشير",
+    "channel": "المصدر",
+    "branch": "الفرع",
+    "all": "الكل",
+    "loading": "جارٍ التحميل...",
+    "loadError": "تعذّر التحميل",
+    "empty": "لا توجد طلبات",
+    "notFound": "الطلب غير موجود أو ليس لديك صلاحية لعرضه",
+    "orderNumber": "رقم الطلب",
+    "date": "التاريخ",
+    "customer": "العميل",
+    "items": "القطع",
+    "total": "الإجمالي",
+    "refunded": "المسترد",
+    "status": "الحالة",
+    "paymentStatus": "حالة الدفع",
+    "previous": "السابق",
+    "next": "التالي",
+    "pageOf": "صفحة {{page}} من {{pages}} ({{total}} طلب)",
+    "printReceipt": "طباعة الإيصال",
+    "receiptError": "تعذّر تحميل الإيصال",
+    "register": "نقطة البيع",
+    "shiftNumber": "رقم الوردية",
+    "notes": "ملاحظات",
+    "quantity": "الكمية",
+    "unitPrice": "سعر الوحدة",
+    "unitFinalPrice": "السعر النهائي",
+    "lineTotal": "إجمالي السطر",
+    "discount": "الخصم",
+    "paymentMethod": "طريقة الدفع",
+    "cashReceived": "النقدية المستلمة",
+    "change": "الباقي",
+    "returns": "المرتجعات",
+    "channels": {
+      "pos": "نقطة البيع",
+      "online": "أونلاين"
+    },
+    "statuses": {
+      "awaiting_payment": "في انتظار الدفع",
+      "pending": "قيد الانتظار",
+      "confirmed": "مؤكد",
+      "preparing": "قيد التجهيز",
+      "out_for_delivery": "خرج للتوصيل",
+      "delivered": "تم التسليم",
+      "cancelled": "ملغي",
+      "returned": "مرتجع"
+    },
+    "paymentStatuses": {
+      "pending": "غير مدفوع",
+      "paid": "مدفوع",
+      "partially_refunded": "مسترد جزئياً",
+      "refunded": "مسترد"
+    },
+    "returnStatuses": {
+      "requested": "مطلوب",
+      "approved": "مقبول",
+      "rejected": "مرفوض",
+      "received": "تم الاستلام",
+      "refunded": "تم رد المبلغ",
+      "cancelled": "ملغي"
+    },
+    "totals": {
+      "subtotal": "المجموع الفرعي",
+      "productDiscount": "خصم المنتجات",
+      "couponDiscount": "خصم الكوبون",
+      "tax": "الضريبة",
+      "taxAdded": "الضريبة المضافة",
+      "shipping": "الشحن",
+      "paymentFee": "رسوم الدفع",
+      "grandTotal": "الإجمالي"
+    }
+  },
   "payment": {
     "unknownResult": "لم يصل رد من الخادم وقد تكون العملية سُجلت. اضغط تأكيد مرة أخرى بنفس العربة، ولا تسجلها من جديد."
   },

@@ -5,6 +5,8 @@ import { LoginPage } from '../pages/auth/LoginPage'
 import { OpenShiftPage } from '../pages/shift/OpenShiftPage'
 import { CloseShiftPage } from '../pages/shift/CloseShiftPage'
 import { ZReportPage } from '../pages/shift/ZReportPage'
+import { OrdersListPage } from '../pages/orders/OrdersListPage'
+import { OrderDetailsPage } from '../pages/orders/OrderDetailsPage'
 import SellPage from '../pages/sell/SellPage'
 import { CartProvider } from '../context/CartContext'
 
@@ -16,6 +18,9 @@ export function AppRoutes() {
         <Route path="/shift/open" element={<OpenShiftPage />} />
         <Route path="/shift/close" element={<CloseShiftPage />} />
         <Route path="/shift/report/:id" element={<ZReportPage />} />
+        {/* Orders need no shift and no cart */}
+        <Route path="/orders" element={<OrdersListPage />} />
+        <Route path="/orders/:id" element={<OrderDetailsPage />} />
         <Route
           path="/sell"
           element={

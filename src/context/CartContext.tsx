@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef, type ReactNode } from 'react'
-import type { CartLine, PosDiscount, PosQuote, PosCurrency, PosPaymentMethod } from '../types'
+import type { CartBundleLine, CartLine, PosDiscount, PosQuote, PosCurrency, PosPaymentMethod } from '../types'
+import i18n from '../i18n'
 import { apiClient } from '../utils/apiClient'
 import { useAuth } from './AuthContext'
 import { loadCart, removeStoredCart, saveCart } from '../utils/cartStorage'
@@ -10,8 +11,16 @@ function makeIdempKey(): string {
 }
 
 // Stable identity of a cart line (also works on quote lines)
-export function cartLineKey(line: { productId?: string; variationId?: string | null; bundleId?: string }): string {
-  return line.bundleId ? `bundle:${line.bundleId}` : `product:${line.productId}:${line.variationId ?? ''}`
+export function cartLineKey(line: {
+  productId?: string
+  variationId?: string | null
+  bundleId?: string
+  choices?: CartBundleLine['choices']
+}): string {
+  if (!line.bundleId) return `product:${line.productId}:${line.variationId ?? ''}`
+  // The same bundle with other choices is another line
+  const choices = (line.choices ?? []).map(c => `${c.itemIndex}=${c.variationId}`).sort()
+  return `bundle:${line.bundleId}:${choices.join(',')}`
 }
 
 // The cart as the quote and the checkout both send it
@@ -100,17 +109,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setQuoteLoading(true)
       setQuoteError(undefined)
       try {
-        const res = await apiClient.post('/sales/quote', toSaleBody(lines, discountId), {
+        const body = toSaleBody(lines, discountId)
+        const res = await apiClient.post('/sales/quote', body, {
           signal: controller.signal,
           // A hung quote must end in an error, which offers "Clear cart"
           timeout: 15_000,
         })
-        setQuote(res.data.data.quote)
+        const answer: PosQuote = res.data.data.quote
+        // Bundle lines don't name their choices, so each takes a sent entry with the same bundle and
+        // quantity. Order doesn't matter: choices change neither the price, name nor image of a bundle line
+        const unmatched = [...body.bundles]
+        setQuote({
+          ...answer,
+          lines: answer.lines.map(l => {
+            if (l.kind !== 'bundle') return l
+            const i = unmatched.findIndex(b => b.bundleId === l.bundleId && b.quantity === l.quantity)
+            return i < 0 ? l : { ...l, choices: unmatched.splice(i, 1)[0].choices }
+          }),
+        })
       } catch (err: unknown) {
         // Axios reports an aborted request as CanceledError
         if ((err as { name?: string }).name === 'CanceledError') return
         const e = err as { response?: { data?: { messageAr?: string; message?: string } } }
-        setQuoteError(e.response?.data?.messageAr ?? e.response?.data?.message ?? 'خطأ في حساب الإجمالي')
+        const ar = i18n.language === 'ar'
+        setQuoteError(
+          (ar ? e.response?.data?.messageAr : e.response?.data?.message) ??
+            (ar ? 'خطأ في حساب الإجمالي' : 'Could not calculate the total'),
+        )
       } finally {
         // An aborted request must not hide the newer request's loading state
         if (abortRef.current === controller) setQuoteLoading(false)
@@ -142,6 +167,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         patch.lines !== undefined ||
         ('discountId' in patch && patch.discountId !== prev.discountId)
       const next: CartState = { ...prev, ...patch, idempKey: contentsChanged ? makeIdempKey() : prev.idempKey }
+      // An emptied cart drops its discount, so the next customer doesn't get it
+      if (next.lines.length === 0) next.discountId = undefined
       fetchQuote(next.lines, next.discountId)
       return next
     })
@@ -164,7 +191,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addBundle = useCallback((bundleId: string, choices: { itemIndex: number; variationId: string }[]) => {
     updateCart(prev => {
-      return { lines: [...prev.lines, { type: 'bundle', bundleId, quantity: 1, choices }] }
+      const key = cartLineKey({ bundleId, choices })
+      const index = prev.lines.findIndex(l => cartLineKey(l) === key)
+      if (index < 0) return { lines: [...prev.lines, { type: 'bundle', bundleId, quantity: 1, choices }] }
+      const lines = [...prev.lines]
+      lines[index] = { ...lines[index], quantity: lines[index].quantity + 1 }
+      return { lines }
     })
   }, [updateCart])
 

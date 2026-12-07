@@ -44,6 +44,13 @@ export function ShiftBar() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={() => navigate('/orders')}
+            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          >
+            {t('orders.nav')}
+          </button>
+          <button
+            type="button"
             onClick={() => setShowCash(true)}
             className="min-h-11 px-4 rounded-control bg-primary-soft text-primary-ink font-medium"
           >
@@ -66,7 +73,15 @@ export function ShiftBar() {
         </div>
       </div>
 
-      {showCash && <CashMovementModal onClose={() => setShowCash(false)} />}
+      {showCash && (
+        <CashMovementModal
+          onClose={() => {
+            setShowCash(false)
+            // Back to the scan input of the sell screen
+            document.getElementById('scanCode')?.focus()
+          }}
+        />
+      )}
     </>
   )
 }

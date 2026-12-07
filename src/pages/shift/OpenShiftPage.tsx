@@ -92,8 +92,15 @@ export function OpenShiftPage() {
           <p className="text-sm text-muted">
             {(isAr ? session?.user.nameAr : session?.user.name) ?? ''}
             {' · '}
-            {(isAr ? session?.branch.nameAr : session?.branch.name) ?? ''}
+            {(isAr ? session?.branch?.nameAr : session?.branch?.name) ?? ''}
           </p>
+          <button
+            type="button"
+            onClick={() => navigate('/orders')}
+            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          >
+            {t('orders.nav')}
+          </button>
         </header>
 
         {/* Error message from the backend or the form validation */}

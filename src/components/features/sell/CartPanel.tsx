@@ -1,11 +1,45 @@
 import { cartLineKey, useCart } from '../../../context/CartContext'
 import { useTranslation } from 'react-i18next'
+import { imageUrl } from '../../../utils/imageUrl'
+import type { CartLine, PosBundle } from '../../../types'
 
-export default function CartPanel({ onCheckout }: { onCheckout: () => void }) {
-  const { lines, quote, quoteLoading, quoteError, removeLine, changeQty, clearCart, catalogMeta } = useCart()
+interface Props {
+  // Names the variations chosen on a bundle line
+  bundles: PosBundle[]
+  // A scanned item may still be added, so checkout waits for it
+  scanPending: boolean
+  onCheckout: () => void
+  onOpenDiscounts: () => void
+}
+
+export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDiscounts }: Props) {
+  const {
+    lines, quote, quoteLoading, quoteError, removeLine, changeQty, clearCart, catalogMeta,
+    discountId, setDiscountId,
+  } = useCart()
   const { t, i18n } = useTranslation()
   const ar = i18n.language === 'ar'
-  const currency = catalogMeta?.currency?.symbolAr ?? 'ج.م'
+  const currency = (ar ? catalogMeta?.currency.symbolAr : catalogMeta?.currency.symbol) ?? 'ج.م'
+  // Not found when a restored cart's discount has ended; it can still be cleared
+  const discount = catalogMeta?.discounts.find((d) => d._id === discountId)
+
+  // The picked variations of a bundle cart line, in the order of the bundle's items
+  const choiceLabels = (line: CartLine) => {
+    if (line.type !== 'bundle') return []
+    const bundle = bundles.find((b) => b._id === line.bundleId)
+    if (!bundle) return []
+    return [...line.choices]
+      .sort((a, b) => a.itemIndex - b.itemIndex)
+      .map((choice) => {
+        const item = bundle.items.find((i) => i.index === choice.itemIndex)
+        const v = item?.product.variations.find((x) => x._id === choice.variationId)
+        // Sold out since it was picked: the branch no longer lists it
+        const label = v
+          ? v.attributes.map((a) => a.value).join(' / ') || v.sku
+          : ar ? 'نوع غير متاح' : 'Unavailable choice'
+        return { itemIndex: choice.itemIndex, label }
+      })
+  }
 
   // Empty cart
   if (lines.length === 0) {
@@ -30,6 +64,12 @@ export default function CartPanel({ onCheckout }: { onCheckout: () => void }) {
           if (!cartLine) return null
           return (
           <div key={line.kind === 'product' ? key : line.key} className="p-3 flex gap-2 items-start">
+            {/* Decorative: the name is next to it */}
+            {line.image ? (
+              <img src={imageUrl(line.image)} alt="" className="size-10 shrink-0 rounded-control object-cover" />
+            ) : (
+              <div className="size-10 shrink-0 rounded-control bg-surface-3" />
+            )}
             {/* Name + attributes */}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium truncate">
@@ -38,6 +78,11 @@ export default function CartPanel({ onCheckout }: { onCheckout: () => void }) {
               {line.attributes && (
                 <p className="text-xs text-muted">{line.attributes}</p>
               )}
+              {choiceLabels(cartLine).map((c) => (
+                <p key={c.itemIndex} className="text-xs text-muted">
+                  <bdi>{c.label}</bdi>
+                </p>
+              ))}
               {/* Qty controls */}
               <div className="flex items-center gap-2 mt-1">
                 <button
@@ -78,9 +123,6 @@ export default function CartPanel({ onCheckout }: { onCheckout: () => void }) {
             {ar ? 'جارٍ الحساب...' : 'Calculating...'}
           </div>
         )}
-        {quoteError && (
-          <div className="p-3 text-center text-xs text-coral-600">{quoteError}</div>
-        )}
         {/* Only after a failed quote, never while one is on its way */}
         {!hasRows && !quoteLoading && quoteError && (
           <div className="p-3 text-center">
@@ -97,8 +139,42 @@ export default function CartPanel({ onCheckout }: { onCheckout: () => void }) {
         )}
       </div>
 
-      {/* Totals */}
-      {quote && !quoteLoading && (
+      {/* Discount, with the quote's error (often about the discount) beside it */}
+      <div className="border-t border-line px-3 py-2 shrink-0">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onOpenDiscounts}
+            disabled={!catalogMeta || scanPending}
+            className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 text-sm disabled:opacity-40"
+          >
+            <span className="text-ink-soft">{ar ? 'الخصم' : 'Discount'}</span>
+            <span className="truncate font-medium text-primary">
+              {discount
+                ? ar ? discount.nameAr : discount.name
+                : discountId
+                  ? ar ? 'خصم غير متاح' : 'Unavailable discount'
+                  : ar ? 'اختيار' : 'Choose'}
+            </span>
+          </button>
+          {discountId && (
+            <button
+              type="button"
+              onClick={() => setDiscountId(undefined)}
+              aria-label={ar ? 'إزالة الخصم' : 'Remove discount'}
+              className="size-11 shrink-0 text-xl text-coral-600"
+            >
+              ×
+            </button>
+          )}
+        </div>
+        {quoteError && (
+          <p role="alert" className="text-xs text-coral-600">{quoteError}</p>
+        )}
+      </div>
+
+      {/* Totals; hidden on an error, as the last quote no longer matches the cart */}
+      {quote && !quoteLoading && !quoteError && (
         <div className="border-t border-line p-3 space-y-1 text-sm shrink-0">
           <div className="flex justify-between text-muted">
             <span>{ar ? 'المجموع' : 'Items'}</span>
@@ -128,7 +204,7 @@ export default function CartPanel({ onCheckout }: { onCheckout: () => void }) {
         <button
           type="button"
           onClick={onCheckout}
-          disabled={!quote || quoteLoading || !!quoteError}
+          disabled={!quote || quoteLoading || !!quoteError || scanPending}
           className="w-full min-h-12 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
         >
           {ar ? 'الدفع' : 'Checkout'}
