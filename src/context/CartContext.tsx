@@ -6,7 +6,7 @@ import { useAuth } from './AuthContext'
 import { loadCart, removeStoredCart, saveCart } from '../utils/cartStorage'
 
 // Generates a random idempotency key (used per unique cart state)
-function makeIdempKey(): string {
+export function makeIdempKey(): string {
   return Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36)
 }
 

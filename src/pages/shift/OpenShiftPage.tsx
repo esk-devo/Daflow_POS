@@ -101,6 +101,13 @@ export function OpenShiftPage() {
           >
             {t('orders.nav')}
           </button>
+          <button
+            type="button"
+            onClick={() => navigate('/returns')}
+            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          >
+            {t('returns.nav')}
+          </button>
         </header>
 
         {/* Error message from the backend or the form validation */}

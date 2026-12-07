@@ -1,0 +1,506 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import { ReturnSuccessDialog } from '../../components/features/returns/ReturnSuccessDialog'
+import { OrdersHeader } from '../../components/layout/OrdersHeader'
+import { useAuth } from '../../context/AuthContext'
+import { makeIdempKey } from '../../context/CartContext'
+import { apiClient } from '../../utils/apiClient'
+import { imageUrl } from '../../utils/imageUrl'
+import { formatDateTime, formatMoney } from '../../utils/orderFormat'
+import { rowRefund, toReturnItems, toReturnRows, type ReturnRowModel } from '../../utils/returnRows'
+import {
+  loadReturnDraft,
+  removeReturnDraft,
+  saveReturnDraft,
+  type RefundRow,
+  type ReturnDraft,
+} from '../../utils/returnStorage'
+import type { PosPaymentMethod, ReturnLine, ReturnLookup, ReturnReason, ReturnResult } from '../../types'
+
+type ApiError = { response?: { status?: number; data?: { message?: string; messageAr?: string } } }
+// What failed, kept as is so the text follows the screen language
+type Failure = ApiError['response'] | 'no-answer'
+
+const REASONS: ReturnReason[] = ['damaged', 'wrong_item', 'not_as_described', 'size_fit', 'changed_mind', 'other']
+const MAX_REFUNDS = 10
+// Without a timeout a lost request would leave the confirm button disabled forever
+const RETURN_TIMEOUT_MS = 30_000
+
+// Money is compared in whole piastres to avoid floating point errors
+const toPiastres = (value: string | number) => Math.round(Number(value) * 100) || 0
+const money = (piastres: number) => (piastres / 100).toFixed(2)
+
+const inputClass =
+  'w-full h-11 px-3 rounded-control border border-line bg-surface text-ink focus-visible:border-primary'
+const cardClass = 'space-y-3 rounded-card bg-surface p-4 text-sm'
+const headerButtonClass =
+  'min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium disabled:opacity-40'
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="text-ink-soft">{label}</dt>
+      <dd className="min-w-0 text-end break-words text-ink">{children}</dd>
+    </div>
+  )
+}
+
+// Fetches the sale and the refund methods, then shows the form
+export function ReturnFormPage() {
+  const { orderId } = useParams()
+  const { t, i18n } = useTranslation()
+  const isAr = i18n.language === 'ar'
+  const navigate = useNavigate()
+
+  const [data, setData] = useState<{ lookup: ReturnLookup; methods: PosPaymentMethod[] } | null>(null)
+  const [error, setError] = useState<Failure | null>(null)
+  const [retry, setRetry] = useState(0)
+  const [pending, setPending] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    setData(null)
+    setError(null)
+    Promise.all([
+      apiClient.get('/returns/lookup', { params: { orderId }, signal }),
+      apiClient.get('/catalog', { signal }),
+    ])
+      .then(([sale, catalog]) => setData({ lookup: sale.data.data, methods: catalog.data.data.paymentMethods }))
+      .catch((err) => {
+        if (!signal.aborted) setError((err as ApiError).response ?? 'no-answer')
+      })
+    return () => controller.abort()
+  }, [orderId, retry])
+
+  const notFound = typeof error === 'object' && error?.status === 404
+  const body = typeof error === 'object' ? error?.data : undefined
+  const blocked = data?.lookup.blocked
+
+  return (
+    // Hidden on paper, so only the return receipt (placed in body) is printed
+    <div className="min-h-screen bg-canvas print:hidden">
+      <OrdersHeader title={t('returns.nav')}>
+        <button type="button" disabled={pending} onClick={() => navigate('/returns/new')} className={headerButtonClass}>
+          {t('returns.newLookup')}
+        </button>
+        <button type="button" disabled={pending} onClick={() => navigate('/shift/open')} className={headerButtonClass}>
+          {t('orders.backToSell')}
+        </button>
+      </OrdersHeader>
+
+      <div className="mx-auto max-w-2xl space-y-3 p-3">
+        {error ? (
+          <div className="flex flex-col items-center gap-4 py-16">
+            <p role="alert" className="text-center text-coral-600">
+              {notFound ? t('returns.notFound') : ((isAr ? body?.messageAr : body?.message) ?? t('orders.loadError'))}
+            </p>
+            {!notFound && (
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
+                {t('server.retry')}
+              </button>
+            )}
+          </div>
+        ) : !data ? (
+          <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
+        ) : blocked ? (
+          <p role="alert" className="py-16 text-center text-coral-600">
+            {isAr ? blocked.messageAr : blocked.message}
+          </p>
+        ) : (
+          <ReturnForm
+            key={data.lookup.sale.orderId}
+            lookup={data.lookup}
+            methods={data.methods}
+            pending={pending}
+            setPending={setPending}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+interface FormProps {
+  lookup: ReturnLookup
+  methods: PosPaymentMethod[]
+  pending: boolean
+  setPending: (pending: boolean) => void
+}
+
+function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending, setPending }: FormProps) {
+  const { t, i18n } = useTranslation()
+  const isAr = i18n.language === 'ar'
+  const navigate = useNavigate()
+  const { session } = useAuth()
+  const userId = session?.user._id ?? ''
+  const rows = toReturnRows(lines)
+  // Money goes back only through the methods the sale was paid with, each listed once.
+  // Only the catalog says whether a method needs a reference number
+  const methods = [
+    ...new Map(
+      sale.payments.map((p) => [
+        p.methodId,
+        {
+          _id: p.methodId,
+          name: p.name,
+          nameAr: p.nameAr,
+          type: p.type,
+          requiresReferenceNumber:
+            catalogMethods.find((m) => m._id === p.methodId)?.requiresReferenceNumber ?? false,
+        },
+      ]),
+    ).values(),
+  ]
+
+  const [draft, setDraft] = useState<ReturnDraft>(() => {
+    const stored = loadReturnDraft()
+    if (stored && stored.userId === userId && stored.orderId === sale.orderId) {
+      // An unanswered return is kept as sent: its key must go with the same contents
+      if (stored.sent) return stored
+      // Otherwise never keep more than what is left to return
+      const quantities = Object.fromEntries(
+        rows.map((r) => [r.key, Math.min(stored.quantities[r.key] ?? 0, r.max)]),
+      )
+      const changed = rows.some((r) => quantities[r.key] !== (stored.quantities[r.key] ?? 0))
+      return { ...stored, quantities, idempotencyKey: changed ? makeIdempKey() : stored.idempotencyKey }
+    }
+    // Start with the sale's first payment method
+    const method = methods[0]
+    return {
+      userId,
+      orderId: sale.orderId,
+      quantities: {},
+      refunds: method ? [{ id: 0, methodId: method._id, amount: '0.00', reference: '' }] : [],
+      reason: '',
+      notes: '',
+      idempotencyKey: makeIdempKey(),
+      sent: false,
+    }
+  })
+  const pendingRef = useRef(false)
+  const [failure, setFailure] = useState<Failure | null>(() => (draft.sent ? 'no-answer' : null))
+  const [result, setResult] = useState<ReturnResult | null>(null)
+
+  const totalP = rows.reduce((sum, r) => sum + rowRefund(r, draft.quantities[r.key] ?? 0), 0)
+  // A single refund row always carries the full total (a sent one keeps what was sent)
+  const withFullAmount = (list: RefundRow[]) =>
+    list.length === 1 ? [{ ...list[0], amount: money(totalP) }] : list
+  const refunds = draft.sent ? draft.refunds : withFullAmount(draft.refunds)
+
+  const methodOf = (row: RefundRow) => methods.find((m) => m._id === row.methodId)
+  const enteredP = refunds.reduce((sum, r) => sum + toPiastres(r.amount), 0)
+  const remainingP = totalP - enteredP
+  const items = toReturnItems(rows, draft.quantities)
+
+  const refundsValid = refunds.every((r) => {
+    const method = methodOf(r)
+    if (!method || toPiastres(r.amount) <= 0) return false
+    return !method.requiresReferenceNumber || r.reference.trim() !== ''
+  })
+  const canConfirm =
+    !pending && items.length > 0 && draft.reason !== '' &&
+    // A return sent before was valid then; the lines may already include it now
+    (draft.sent || (refunds.length > 0 && refundsValid && remainingP === 0))
+
+  const store = (next: ReturnDraft) => {
+    setDraft(next)
+    saveReturnDraft(next)
+  }
+  // New items, quantities or refunds are a new return, so they get a new key
+  const changeContents = (patch: Partial<Pick<ReturnDraft, 'quantities' | 'refunds'>>) => {
+    setFailure(null)
+    store({ ...draft, ...patch, sent: false, idempotencyKey: makeIdempKey() })
+  }
+
+  const setQuantity = (row: ReturnRowModel, count: number) =>
+    changeContents({ quantities: { ...draft.quantities, [row.key]: Math.max(0, Math.min(count, row.max)) } })
+
+  const updateRefund = (id: number, patch: Partial<RefundRow>) =>
+    changeContents({ refunds: refunds.map((r) => (r.id === id ? { ...r, ...patch } : r)) })
+
+  const addRefund = () =>
+    changeContents({
+      refunds: [
+        ...refunds,
+        {
+          id: Math.max(0, ...refunds.map((r) => r.id)) + 1,
+          methodId: methods[0]._id,
+          amount: money(Math.max(0, remainingP)),
+          reference: '',
+        },
+      ],
+    })
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!canConfirm || pendingRef.current) return
+    pendingRef.current = true
+    setPending(true)
+    setFailure(null)
+    // Stored before sending, so a reload during the request can still repeat it
+    const sent: ReturnDraft = { ...draft, refunds, sent: true }
+    store(sent)
+    try {
+      const res = await apiClient.post(
+        '/returns',
+        {
+          orderId: sale.orderId,
+          items,
+          refunds: refunds.map((r) => ({
+            methodId: r.methodId,
+            amount: toPiastres(r.amount) / 100,
+            reference: methodOf(r)?.requiresReferenceNumber ? r.reference.trim() : undefined,
+          })),
+          reason: sent.reason,
+          notes: sent.notes.trim() || undefined,
+        },
+        // The same key is sent on every retry of this return
+        { headers: { 'Idempotency-Key': sent.idempotencyKey }, timeout: RETURN_TIMEOUT_MS },
+      )
+      // 201, or 200 when this key had already recorded it
+      removeReturnDraft()
+      setResult(res.data.data)
+    } catch (err) {
+      const response = (err as ApiError).response
+      setFailure(response ?? 'no-answer')
+      // No answer or a server error: it may be recorded, so keep it as sent
+      if (!response || (response.status ?? 500) >= 500) return
+      // The key belongs to another cashier's return: the next confirm uses a new one
+      const keyUsed = response.status === 409 && response.data?.messageAr?.startsWith('هذا المفتاح مستخدم من قبل')
+      store({ ...sent, sent: false, idempotencyKey: keyUsed ? makeIdempKey() : sent.idempotencyKey })
+    } finally {
+      pendingRef.current = false
+      setPending(false)
+    }
+  }
+
+  const price = (amount: number) => <bdi>{formatMoney(amount, sale.currency, isAr)}</bdi>
+  const nameOf = (x: { name: string; nameAr: string }) => (isAr ? x.nameAr || x.name : x.name)
+  const attributesOf = (line: ReturnLine) =>
+    line.attributes.map((a) => (isAr ? a.valueAr || a.value : a.value)).join(' / ')
+  const thumbnail = (line: ReturnLine) =>
+    line.image ? (
+      <img src={imageUrl(line.image)} alt="" className="size-10 shrink-0 rounded-control object-cover" />
+    ) : (
+      <span className="size-10 shrink-0 rounded-control bg-surface-3" />
+    )
+
+  const errorText = () => {
+    if (!failure) return null
+    if (failure === 'no-answer') return t('returns.unknownResult')
+    return (isAr ? failure.data?.messageAr : failure.data?.message) ?? t('returns.submitError')
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <dl className={cardClass}>
+        <Row label={t('orders.orderNumber')}><bdi dir="ltr">{sale.orderNumber}</bdi></Row>
+        <Row label={t('orders.invoice')}>{sale.invoiceNumber ?? '—'}</Row>
+        <Row label={t('returns.invoiceDate')}><bdi dir="ltr">{sale.invoiceDate ?? '—'}</bdi></Row>
+        <Row label={t('orders.date')}>{formatDateTime(sale.createdAt, isAr)}</Row>
+        <Row label={t('orders.customer')}>
+          {sale.customer ? <>{sale.customer.name} <bdi dir="ltr">{sale.customer.phone}</bdi></> : '—'}
+        </Row>
+        <Row label={t('orders.total')}>{price(sale.grandTotal)}</Row>
+        <Row label={t('orders.refunded')}>{price(sale.refundedAmount)}</Row>
+      </dl>
+
+      <ul className="divide-y divide-line rounded-card bg-surface px-4 text-sm">
+        {rows.map((row) => {
+          const first = row.lines[0]
+          const count = draft.quantities[row.key] ?? 0
+          const name = row.bundle ? nameOf(row.bundle) : nameOf(first)
+          const sold = row.bundle ? row.bundle.quantity : first.quantity
+          const returned = row.bundle ? sold - row.max : first.returned
+          const lineTotal = row.lines.reduce((sum, l) => sum + toPiastres(l.lineTotal), 0) / 100
+          const next = row.bundle ? (row.max > 0 ? rowRefund(row, 1) / 100 : 0) : first.nextUnitRefund
+          return (
+            <li key={row.key} className="flex flex-wrap items-start justify-between gap-3 py-3">
+              <div className="min-w-0 flex-1 space-y-2">
+                {row.bundle && (
+                  <p>
+                    <span className="font-medium text-ink">{name}</span>{' '}
+                    <span className="text-xs text-muted">{t('returns.bundle')}</span>
+                  </p>
+                )}
+                {row.lines.map((line) => (
+                  <div key={line.itemId} className="flex items-center gap-2">
+                    {thumbnail(line)}
+                    <p className="min-w-0 text-ink">
+                      {nameOf(line)}
+                      {attributesOf(line) && <> (<bdi>{attributesOf(line)}</bdi>)</>}
+                      {line.bundle && <> <bdi dir="ltr">× {line.bundle.perBundle}</bdi></>}
+                    </p>
+                  </div>
+                ))}
+                <p className="flex flex-wrap gap-x-4 text-xs text-muted">
+                  <span>{t('returns.sold')}: {sold}</span>
+                  <span>{t('returns.returned')}: {returned}</span>
+                  <span>{t('returns.returnable')}: {row.max}</span>
+                  <span>{t('orders.lineTotal')}: {price(lineTotal)}</span>
+                  <span>
+                    {t(row.bundle ? 'returns.nextBundleRefund' : 'returns.nextUnitRefund')}: {price(next)}
+                  </span>
+                </p>
+              </div>
+
+              <div role="group" aria-label={`${t('returns.returnQuantity')}: ${name}`} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label={t('returns.decrease')}
+                  disabled={pending || count <= 0}
+                  onClick={() => setQuantity(row, count - 1)}
+                  className="size-11 rounded-control border border-line text-xl text-ink disabled:opacity-40"
+                >
+                  −
+                </button>
+                <span className="w-8 text-center font-semibold text-ink">{count}</span>
+                <button
+                  type="button"
+                  aria-label={t('returns.increase')}
+                  disabled={pending || count >= row.max}
+                  onClick={() => setQuantity(row, count + 1)}
+                  className="size-11 rounded-control border border-line text-xl text-ink disabled:opacity-40"
+                >
+                  +
+                </button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      <fieldset disabled={pending} className={cardClass}>
+        <label className="block space-y-1 text-ink-soft">
+          <span className="block">{t('returns.reason')}</span>
+          <select
+            required
+            value={draft.reason}
+            onChange={(e) => store({ ...draft, reason: e.target.value as ReturnReason })}
+            className={inputClass}
+          >
+            <option value="" disabled>{t('returns.chooseReason')}</option>
+            {REASONS.map((r) => (
+              <option key={r} value={r}>{t(`returns.reasons.${r}`)}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-1 text-ink-soft">
+          <span className="block">{t('returns.notes')}</span>
+          <textarea
+            maxLength={500}
+            rows={2}
+            value={draft.notes}
+            onChange={(e) => store({ ...draft, notes: e.target.value })}
+            className="w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:border-primary"
+          />
+        </label>
+      </fieldset>
+
+      <fieldset disabled={pending} className={cardClass}>
+        <legend className="sr-only">{t('returns.refunds')}</legend>
+        {refunds.map((row) => (
+          <div key={row.id} className="space-y-2 rounded-control border border-line p-3">
+            <div className="flex items-end gap-2">
+              <label className="min-w-0 flex-1 space-y-1 text-ink-soft">
+                <span className="block">{t('returns.method')}</span>
+                <select
+                  value={row.methodId}
+                  onChange={(e) => updateRefund(row.id, { methodId: e.target.value, reference: '' })}
+                  className={inputClass}
+                >
+                  {methods.map((m) => (
+                    <option key={m._id} value={m._id}>{nameOf(m)}</option>
+                  ))}
+                </select>
+              </label>
+              {refunds.length === 1 ? (
+                <div className="w-32 space-y-1 text-ink-soft">
+                  <span className="block">{t('returns.amount')}</span>
+                  <span className="flex h-11 items-center text-base font-semibold text-ink">
+                    {price(toPiastres(row.amount) / 100)}
+                  </span>
+                </div>
+              ) : (
+                <label className="w-32 space-y-1 text-ink-soft">
+                  <span className="block">{t('returns.amount')}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    dir="ltr"
+                    inputMode="decimal"
+                    value={row.amount}
+                    onChange={(e) => updateRefund(row.id, { amount: e.target.value })}
+                    className={inputClass}
+                  />
+                </label>
+              )}
+              {refunds.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => changeContents({ refunds: refunds.filter((r) => r.id !== row.id) })}
+                  aria-label={t('returns.removeRefund')}
+                  className="size-11 shrink-0 rounded-control text-xl text-coral-600"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+            {methodOf(row)?.requiresReferenceNumber && (
+              <label className="block space-y-1 text-ink-soft">
+                <span className="block">{t('returns.reference')}</span>
+                <input
+                  type="text"
+                  required
+                  maxLength={100}
+                  dir="ltr"
+                  value={row.reference}
+                  onChange={(e) => updateRefund(row.id, { reference: e.target.value })}
+                  className={inputClass}
+                />
+              </label>
+            )}
+          </div>
+        ))}
+
+        {refunds.length < MAX_REFUNDS && methods.length > 0 && (
+          <button type="button" onClick={addRefund} className="w-full min-h-11 rounded-control bg-primary-soft text-primary-ink font-medium">
+            {t('returns.addRefund')}
+          </button>
+        )}
+
+        <div className="space-y-1 border-t border-line pt-3">
+          <div className="flex justify-between text-base font-semibold text-ink">
+            <span>{t('returns.total')}</span>
+            {price(totalP / 100)}
+          </div>
+          <div className="flex justify-between text-muted">
+            <span>{t('returns.entered')}</span>
+            {price(enteredP / 100)}
+          </div>
+          <div className={`flex justify-between ${remainingP === 0 ? 'text-muted' : 'text-coral-600'}`}>
+            <span>{t('returns.remaining')}</span>
+            <span dir="ltr">{money(remainingP)}</span>
+          </div>
+        </div>
+      </fieldset>
+
+      {failure && (
+        <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">{errorText()}</p>
+      )}
+
+      <button
+        type="submit"
+        disabled={!canConfirm}
+        className="w-full min-h-12 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
+      >
+        {t(pending ? 'returns.confirming' : 'returns.confirm')}
+      </button>
+
+      {result && <ReturnSuccessDialog result={result} onDone={() => navigate('/returns/new', { replace: true })} />}
+    </form>
+  )
+}

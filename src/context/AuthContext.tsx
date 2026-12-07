@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { apiClient, refreshSession, setAccessToken } from '../utils/apiClient'
 import { loadCart, removeStoredCart } from '../utils/cartStorage'
+import { loadReturnDraft, removeReturnDraft } from '../utils/returnStorage'
 import type { PosSession } from '../types'
 
 type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'unreachable'
@@ -45,6 +46,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken(data.accessToken)
     // Never inherit another cashier's cart; the same cashier keeps cart and key
     if (loadCart()?.userId !== data.user._id) removeStoredCart()
+    // Same rule for an unfinished return
+    if (loadReturnDraft()?.userId !== data.user._id) removeReturnDraft()
     setSession(data)
     setStatus('signedIn')
     return data

@@ -51,6 +51,13 @@ export function ShiftBar() {
           </button>
           <button
             type="button"
+            onClick={() => navigate('/returns/new')}
+            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          >
+            {t('returns.nav')}
+          </button>
+          <button
+            type="button"
             onClick={() => setShowCash(true)}
             className="min-h-11 px-4 rounded-control bg-primary-soft text-primary-ink font-medium"
           >
