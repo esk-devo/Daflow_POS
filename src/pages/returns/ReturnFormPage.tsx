@@ -13,7 +13,8 @@ import { rowRefund, toReturnItems, toReturnRows, type ReturnRowModel } from '../
 import {
   loadReturnDraft,
   lockedElsewhere,
-  removeReturnDraft,
+  onReturnDraftChange,
+  releaseReturnDraft,
   saveReturnDraft,
   toSnapshot,
   type RefundRow,
@@ -92,6 +93,21 @@ function Comparison({ before, lookup }: { before: SaleSnapshot; lookup: ReturnLo
   )
 }
 
+// Compares this sale's locked return with a new lookup. Any change since it was sent clears the lock
+function checkLocked(orderId: string | undefined, lookup: ReturnLookup) {
+  const stored = loadReturnDraft()
+  if (!stored?.sent || stored.orderId !== orderId) return { unanswered: false }
+  const { before } = stored
+  const now = toSnapshot(lookup)
+  const changed =
+    !!before &&
+    (toPiastres(before.refundedAmount) !== toPiastres(now.refundedAmount) ||
+      Object.entries(before.returnable).some(([itemId, quantity]) => now.returnable[itemId] !== quantity))
+  // The lock and its key go
+  if (changed) releaseReturnDraft(stored)
+  return { unanswered: !changed, recorded: changed ? before : undefined }
+}
+
 // Fetches the sale and the refund methods, then shows the form
 export function ReturnFormPage() {
   const { orderId } = useParams()
@@ -105,41 +121,58 @@ export function ReturnFormPage() {
     unanswered: boolean
     // Set when the sale changed since the unanswered return was sent
     recorded?: SaleSnapshot
+    // The refused resend that led to this reading, still to be shown
+    refusal?: ApiError['response']
   } | null>(null)
   const [error, setError] = useState<Failure | null>(null)
   const [retry, setRetry] = useState(0)
   const [pending, setPending] = useState(false)
   // Reached without the lookup page (back button, address bar), so checked here too
-  const lockedOrderId = lockedElsewhere(useAuth().session?.user._id, orderId)
+  const userId = useAuth().session?.user._id
+  // The sale whose lock made the storage refuse a write of this form
+  const [refused, setRefused] = useState<string | null>(null)
+  // A finished return keeps its receipt on screen, whatever other tabs do
+  const [done, setDone] = useState(false)
+  // Only counts renders, so the stored lock is read again after another tab changes it
+  const [, setSync] = useState(0)
+  const lockedOrderId = done ? null : refused && refused !== orderId ? refused : lockedElsewhere(userId, orderId)
+  const lockedHere = lockedElsewhere(userId, undefined) === orderId
+  const cleared = () => {
+    setRefused(null)
+    setRetry((n) => n + 1)
+  }
+
+  // Another tab stored or cleared a lock
+  useEffect(
+    () =>
+      onReturnDraftChange(() => {
+        setRefused(null)
+        // Unlocked elsewhere while this tab showed the notice: the sale is read again
+        if (lockedOrderId && !lockedElsewhere(userId, orderId)) setRetry((n) => n + 1)
+        else setSync((n) => n + 1)
+      }),
+  )
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
     setData(null)
     setError(null)
+    setRefused(null)
+    setDone(false)
     Promise.all([
       apiClient.get('/returns/lookup', { params: { orderId }, signal }),
       apiClient.get('/catalog', { signal }),
     ])
       .then(([sale, catalog]) => {
         const lookup = sale.data.data as ReturnLookup
-        const stored = loadReturnDraft()
-        const unanswered = stored?.orderId === orderId && stored?.sent === true
-        // The comparison: any change since the return was sent clears the lock
-        const before = unanswered ? stored?.before : undefined
-        const now = toSnapshot(lookup)
-        const changed =
-          !!before &&
-          (toPiastres(before.refundedAmount) !== toPiastres(now.refundedAmount) ||
-            Object.entries(before.returnable).some(([itemId, quantity]) => now.returnable[itemId] !== quantity))
-        // The lock and its key go
-        if (changed) removeReturnDraft()
+        const { unanswered, recorded } = checkLocked(orderId, lookup)
         setData({
           lookup,
           methods: catalog.data.data.paymentMethods,
           // Read once, so the form stays up after the resend is answered
-          unanswered: unanswered && !changed,
-          recorded: changed ? before : undefined,
+          unanswered,
+          recorded,
         })
       })
       .catch((err) => {
@@ -147,6 +180,19 @@ export function ReturnFormPage() {
       })
     return () => controller.abort()
   }, [orderId, retry])
+
+  // Reads the sale again under a locked form, without taking the form down
+  const recheck = async (refusal: ApiError['response']) => {
+    const res = await apiClient.get('/returns/lookup', { params: { orderId }, timeout: 15_000 })
+    const lookup = res.data.data as ReturnLookup
+    const { unanswered, recorded } = checkLocked(orderId, lookup)
+    if (!unanswered && !recorded) return
+    setData((d) =>
+      d && d.lookup.sale.orderId === lookup.sale.orderId
+        ? { ...d, lookup, unanswered, recorded, refusal: recorded && refusal }
+        : d,
+    )
+  }
 
   const notFound = typeof error === 'object' && error?.status === 404
   const body = typeof error === 'object' ? error?.data : undefined
@@ -167,7 +213,7 @@ export function ReturnFormPage() {
 
       <div className="mx-auto max-w-2xl space-y-3 p-3">
         {lockedOrderId ? (
-          <LockedReturnNotice orderId={lockedOrderId} />
+          <LockedReturnNotice orderId={lockedOrderId} otherSale onCleared={cleared} />
         ) : error ? (
           <div className="flex flex-col items-center gap-4 py-16">
             <p role="alert" className="text-center text-coral-600">
@@ -178,6 +224,14 @@ export function ReturnFormPage() {
                 {t('server.retry')}
               </button>
             )}
+            {lockedHere && (
+              <LockedReturnNotice
+                orderId={orderId!}
+                here
+                cannotLoad={typeof error === 'object' && (error?.status === 403 || error?.status === 404)}
+                onCleared={cleared}
+              />
+            )}
           </div>
         ) : !data ? (
           <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
@@ -186,6 +240,11 @@ export function ReturnFormPage() {
             <p role="status" className="rounded-control bg-primary-soft px-4 py-3 text-sm font-medium text-primary-ink">
               {t('returns.recorded')}
             </p>
+            {data.refusal && (
+              <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
+                {(isAr ? data.refusal.data?.messageAr : data.refusal.data?.message) ?? t('returns.submitError')}
+              </p>
+            )}
             <Comparison before={data.recorded} lookup={data.lookup} />
           </div>
         ) : blocked ? (
@@ -200,6 +259,10 @@ export function ReturnFormPage() {
             pending={pending}
             setPending={setPending}
             checked={data.unanswered}
+            onRefused={setRefused}
+            onFinished={() => setDone(true)}
+            reload={cleared}
+            recheck={recheck}
           />
         )}
       </div>
@@ -214,9 +277,16 @@ interface FormProps {
   setPending: (pending: boolean) => void
   // The sale was looked up again while this return was locked, and nothing had changed
   checked: boolean
+  // The draft was not saved: another sale's return is locked
+  onRefused: (lockedOrderId: string) => void
+  onFinished: () => void
+  // Reads the sale and the stored draft again
+  reload: () => void
+  // Compares the locked return with the sale as it is now
+  recheck: (refusal: ApiError['response']) => Promise<void>
 }
 
-function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, checked }: FormProps) {
+function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, checked, onRefused, onFinished, reload, recheck }: FormProps) {
   const { sale, lines } = lookup
   const { t, i18n } = useTranslation()
   const isAr = i18n.language === 'ar'
@@ -270,6 +340,30 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
   const pendingRef = useRef(false)
   const [failure, setFailure] = useState<Failure | null>(() => (draft.sent ? 'no-answer' : null))
   const [result, setResult] = useState<ReturnResult | null>(null)
+  // The notice is shown above the form: the lock came from another tab, or the sale could not
+  // be read again after a refused resend
+  const [foreign, setForeign] = useState(false)
+  const [cannotLoad, setCannotLoad] = useState(false)
+
+  // Takes over the lock another tab stored for this sale
+  const adopt = () => {
+    const stored = loadReturnDraft()
+    if (!stored?.sent || stored.orderId !== sale.orderId || stored.userId !== userId) return
+    setDraft(stored)
+    setFailure(null)
+    setForeign(true)
+  }
+
+  useEffect(
+    () =>
+      onReturnDraftChange(() => {
+        // This tab's own request or receipt is not interrupted
+        if (pendingRef.current || result) return
+        if (loadReturnDraft()?.sent) adopt()
+        // The lock was cleared in another tab
+        else if (draft.sent) reload()
+      }),
+  )
 
   // Sent without a clear answer: read-only until the same return is answered
   const locked = draft.sent
@@ -299,8 +393,11 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
     (draft.sent || (refunds.length > 0 && refundsValid && remainingP === 0))
 
   const store = (next: ReturnDraft) => {
-    setDraft(next)
-    saveReturnDraft(next)
+    const lockedOrderId = saveReturnDraft(next)
+    if (!lockedOrderId) setDraft(next)
+    else if (lockedOrderId === sale.orderId) adopt()
+    else onRefused(lockedOrderId)
+    return !lockedOrderId
   }
   // New items, quantities or refunds are a new return, so they get a new key
   const changeContents = (patch: Partial<Pick<ReturnDraft, 'quantities' | 'refunds'>>) => {
@@ -329,21 +426,34 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
 
   // The cashier's own check of the returns list: the only way to a new key while locked
   const unlock = () => {
+    const next = { ...draft, sent: false, before: undefined, idempotencyKey: makeIdempKey() }
+    releaseReturnDraft(draft, next)
+    setDraft(next)
     setFailure(null)
-    store({ ...draft, sent: false, before: undefined, idempotencyKey: makeIdempKey() })
+    setForeign(false)
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!canConfirm || pendingRef.current) return
-    pendingRef.current = true
-    setPending(true)
     setFailure(null)
     // Stored before sending, so a reload during the request can still repeat it
     // A resend keeps the values of the first try
     const before = draft.sent ? draft.before : toSnapshot(lookup)
     const sent: ReturnDraft = { ...draft, refunds, sent: true, before }
-    store(sent)
+    if (draft.sent) {
+      // A resend writes nothing; it only goes while storage still holds this same lock
+      const stored = loadReturnDraft()
+      if (stored && (!stored.sent || stored.idempotencyKey !== draft.idempotencyKey)) {
+        reload()
+        return
+      }
+    } else if (!store(sent)) {
+      // Not saved means not sent
+      return
+    }
+    pendingRef.current = true
+    setPending(true)
     try {
       const res = await apiClient.post(
         '/returns',
@@ -362,19 +472,37 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
         { headers: { 'Idempotency-Key': sent.idempotencyKey }, timeout: RETURN_TIMEOUT_MS },
       )
       // 201, or 200 when this key had already recorded it
-      removeReturnDraft()
+      releaseReturnDraft(sent)
+      setForeign(false)
       setResult(res.data.data)
+      onFinished()
     } catch (err) {
       const response = (err as ApiError).response
       setFailure(response ?? 'no-answer')
       // No answer or a server error: it may be recorded, so keep it as sent
       if (!response || (response.status ?? 500) >= 500) return
-      // Only a 400 unlocks. Any other refusal keeps the lock as it was before this try: a 403 is
-      // checked before the key, so it does not prove an earlier try was not recorded
-      const stillLocked = response.status !== 400 && draft.sent
+      // The 400 rule: a refusal releases the lock only on a first try. On a resend even a 400 keeps
+      // it: it can arrive while the first request is still saving this return
+      const stillLocked = draft.sent
       // The key belongs to another cashier's return: the next confirm uses a new one
       const keyUsed = response.status === 409 && response.data?.messageAr?.startsWith('هذا المفتاح مستخدم من قبل')
-      store({ ...sent, sent: stillLocked, idempotencyKey: keyUsed && !stillLocked ? makeIdempKey() : sent.idempotencyKey })
+      if (stillLocked) {
+        // The stored lock is already right. After a 400 the comparison and its button are shown
+        if (response.status === 400) {
+          await recheck(response).catch((e) => {
+            // Without a new lookup the notice still offers the way out
+            if (checked) return
+            const status = (e as ApiError).response?.status
+            setCannotLoad(status === 403 || status === 404)
+            setForeign(true)
+          })
+        }
+        return
+      }
+      const next = { ...sent, sent: false, idempotencyKey: keyUsed ? makeIdempKey() : sent.idempotencyKey }
+      releaseReturnDraft(sent, next)
+      setDraft(next)
+      setForeign(false)
     } finally {
       pendingRef.current = false
       setPending(false)
@@ -399,6 +527,9 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
   }
 
   return (
+    <>
+    {/* Outside the form: the notice has a form of its own */}
+    {foreign && locked && !pending && !result && <LockedReturnNotice orderId={sale.orderId} here cannotLoad={cannotLoad} onCleared={reload} />}
     <form onSubmit={handleSubmit} className="space-y-3">
       <dl className={cardClass}>
         <Row label={t('orders.orderNumber')}><bdi dir="ltr">{sale.orderNumber}</bdi></Row>
@@ -593,9 +724,9 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
         </div>
       </fieldset>
 
-      {(failure || locked) && !pending && !result && (
+      {(failure || (locked && !foreign)) && !pending && !result && (
         <div role="alert" className="space-y-1 rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
-          {locked && <p className="font-medium">{t('returns.lockedWarning')}</p>}
+          {locked && !foreign && <p className="font-medium">{t('returns.lockedWarning')}</p>}
           {failure && <p>{errorText()}</p>}
         </div>
       )}
@@ -623,5 +754,6 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
 
       {result && <ReturnSuccessDialog result={result} onDone={() => navigate('/returns/new', { replace: true })} />}
     </form>
+    </>
   )
 }

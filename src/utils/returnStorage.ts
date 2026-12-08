@@ -56,14 +56,45 @@ export function lockedElsewhere(userId: string | undefined, orderId: string | un
   return draft?.sent && draft.userId === userId && draft.orderId !== orderId ? draft.orderId : null
 }
 
-export function saveReturnDraft(draft: ReturnDraft) {
+// The stored draft is read again before every write: another tab, or a form opened before the
+// lock, must not replace a locked return. While one is locked every write is refused, for its
+// own sale too; only releaseReturnDraft ends it. Returns the locked sale's id when refused
+export function saveReturnDraft(draft: ReturnDraft): string | null {
+  const stored = loadReturnDraft()
+  if (stored?.sent) return stored.orderId
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(draft))
   } catch {
     // The form still works in memory
   }
+  return null
 }
 
+// The one place a lock ends: the cashier's confirm button, a 201/200, or an answer or lookup
+// that settles it. The draft is replaced by next, or removed. A caller holding another sale or
+// key changes nothing, so a late answer can't end a newer lock
+export function releaseReturnDraft(held: Pick<ReturnDraft, 'orderId' | 'idempotencyKey'>, next?: ReturnDraft) {
+  const stored = loadReturnDraft()
+  if (stored && (stored.orderId !== held.orderId || stored.idempotencyKey !== held.idempotencyKey)) return
+  try {
+    if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    else localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // Nothing to do
+  }
+}
+
+// Calls the listener when ANOTHER tab changes the draft; returns the unsubscribe function
+export function onReturnDraftChange(listener: () => void): () => void {
+  const onStorage = (e: StorageEvent) => {
+    // A null key means the whole storage was cleared
+    if (e.key === STORAGE_KEY || e.key === null) listener()
+  }
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
+}
+
+// For a different cashier signing in
 export function removeReturnDraft() {
   try {
     localStorage.removeItem(STORAGE_KEY)

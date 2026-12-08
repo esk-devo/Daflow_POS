@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { LockedReturnNotice } from '../../components/features/returns/LockedReturnNotice'
@@ -6,7 +6,7 @@ import { ReturnsTabs } from '../../components/features/returns/ReturnsTabs'
 import { OrdersHeader } from '../../components/layout/OrdersHeader'
 import { useAuth } from '../../context/AuthContext'
 import { apiClient } from '../../utils/apiClient'
-import { loadReturnDraft, lockedElsewhere } from '../../utils/returnStorage'
+import { loadReturnDraft, lockedElsewhere, onReturnDraftChange } from '../../utils/returnStorage'
 import type { ReturnLookup } from '../../types'
 
 type ApiError = { response?: { status?: number; data?: { message?: string; messageAr?: string } } }
@@ -60,6 +60,23 @@ export function ReturnLookupPage() {
     lookup({ orderNumber: orderNumber.trim() })
   }
 
+  // Another tab stored a lock
+  const [tabLocked, setTabLocked] = useState(false)
+  // Another tab stored or cleared a lock: the notice follows the stored draft
+  useEffect(
+    () =>
+      onReturnDraftChange(() => {
+        const locked = !!lockedElsewhere(userId, undefined)
+        setTabLocked(locked)
+        if (!locked) setProblem((p) => (p && typeof p === 'object' && 'lockedOrderId' in p ? null : p))
+      }),
+    [userId],
+  )
+
+  // Also after a failed lookup, which may be of the locked sale itself
+  const otherNotice = problem && typeof problem === 'object' && 'lockedOrderId' in problem
+  const lockToShow = !otherNotice && (problem || tabLocked) ? lockedElsewhere(userId, undefined) : null
+
   function problemText(p: Exclude<Problem, { lockedOrderId: string }>) {
     if (p === 'no-answer') return t('orders.loadError')
     if ('blocked' in p) return isAr ? p.blocked.messageAr : p.blocked.message
@@ -84,12 +101,21 @@ export function ReturnLookupPage() {
       <div className="mx-auto max-w-md space-y-3 p-3">
         {problem &&
           (typeof problem === 'object' && 'lockedOrderId' in problem ? (
-            <LockedReturnNotice orderId={problem.lockedOrderId} />
+            <LockedReturnNotice orderId={problem.lockedOrderId} otherSale onCleared={() => setProblem(null)} />
           ) : (
             <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
               {problemText(problem)}
             </p>
           ))}
+        {lockToShow && (
+          <LockedReturnNotice
+            orderId={lockToShow}
+            onCleared={() => {
+              setTabLocked(false)
+              setProblem(null)
+            }}
+          />
+        )}
 
         <form onSubmit={byInvoice} className="space-y-3 rounded-card bg-surface p-4 text-sm text-ink-soft">
           <label className="block space-y-1">
