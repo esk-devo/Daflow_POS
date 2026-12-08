@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef, type ReactNode } from 'react'
-import type { CartBundleLine, CartLine, PosDiscount, PosQuote, PosCurrency, PosPaymentMethod } from '../types'
+import type { CartBundleLine, CartCustomer, CartLine, PosDiscount, PosQuote, PosCurrency, PosPaymentMethod } from '../types'
 import i18n from '../i18n'
 import { apiClient } from '../utils/apiClient'
 import { useAuth } from './AuthContext'
@@ -43,6 +43,10 @@ interface CatalogMeta {
 interface CartState {
   lines: CartLine[]
   discountId?: string
+  // Sent only with the sale: not part of the quote or of the idempotency key
+  customer?: CartCustomer
+  // Sale sent without a clear answer: the customer must not change while its key is retried
+  saleSent?: boolean
   idempKey: string
 }
 
@@ -58,6 +62,12 @@ interface CartContextValue {
   // Discount
   discountId?: string
   setDiscountId: (id?: string) => void
+
+  // Customer; undefined for a walk-in sale
+  customer?: CartCustomer
+  setCustomer: (customer?: CartCustomer) => void
+  saleSent: boolean
+  setSaleSent: (sent: boolean) => void
 
   // Idempotency key — reset when cart contents change
   idempKey: string
@@ -82,7 +92,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<CartState>(() => {
     const saved = loadCart()
     return saved && saved.userId === userId
-      ? { lines: saved.lines, discountId: saved.discountId, idempKey: saved.idempotencyKey }
+      ? { lines: saved.lines, discountId: saved.discountId, customer: saved.customer, saleSent: saved.saleSent, idempKey: saved.idempotencyKey }
       : { lines: [], discountId: undefined, idempKey: makeIdempKey() }
   })
   const [quote, setQuote] = useState<PosQuote | undefined>()
@@ -147,7 +157,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) return
     if (state.lines.length === 0 && !state.discountId) removeStoredCart()
-    else saveCart({ userId, lines: state.lines, discountId: state.discountId, idempotencyKey: state.idempKey })
+    else {
+      const { lines, discountId, customer, saleSent, idempKey } = state
+      saveCart({ userId, lines, discountId, customer, saleSent, idempotencyKey: idempKey })
+    }
   }, [state, userId])
 
   // Quote a restored cart once, on mount
@@ -167,8 +180,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         patch.lines !== undefined ||
         ('discountId' in patch && patch.discountId !== prev.discountId)
       const next: CartState = { ...prev, ...patch, idempKey: contentsChanged ? makeIdempKey() : prev.idempKey }
-      // An emptied cart drops its discount, so the next customer doesn't get it
-      if (next.lines.length === 0) next.discountId = undefined
+      // An emptied cart drops its discount and customer, so the next sale doesn't get them
+      if (next.lines.length === 0) {
+        next.discountId = undefined
+        next.customer = undefined
+        next.saleSent = false
+      }
       fetchQuote(next.lines, next.discountId)
       return next
     })
@@ -246,11 +263,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
     updateCart(() => ({ discountId: id }))
   }, [updateCart])
 
+  // Neither a new key nor a new quote
+  const setCustomer = useCallback((customer?: CartCustomer) => {
+    setState(prev => ({ ...prev, customer }))
+  }, [])
+
+  const setSaleSent = useCallback((saleSent: boolean) => {
+    setState(prev => ({ ...prev, saleSent }))
+  }, [])
+
   return (
     <CartContext.Provider value={{
       lines: state.lines,
       addProduct, addBundle, removeLine, changeQty, clearCart,
       discountId: state.discountId, setDiscountId,
+      customer: state.customer, setCustomer,
+      saleSent: !!state.saleSent, setSaleSent,
       idempKey: state.idempKey, regenerateKey,
       quote, quoteLoading, quoteError, refreshQuote,
       catalogMeta, setCatalogMeta,

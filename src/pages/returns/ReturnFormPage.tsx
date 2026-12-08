@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { LockedReturnNotice } from '../../components/features/returns/LockedReturnNotice'
 import { ReturnSuccessDialog } from '../../components/features/returns/ReturnSuccessDialog'
 import { OrdersHeader } from '../../components/layout/OrdersHeader'
 import { useAuth } from '../../context/AuthContext'
@@ -11,10 +12,13 @@ import { formatDateTime, formatMoney } from '../../utils/orderFormat'
 import { rowRefund, toReturnItems, toReturnRows, type ReturnRowModel } from '../../utils/returnRows'
 import {
   loadReturnDraft,
+  lockedElsewhere,
   removeReturnDraft,
   saveReturnDraft,
+  toSnapshot,
   type RefundRow,
   type ReturnDraft,
+  type SaleSnapshot,
 } from '../../utils/returnStorage'
 import type { PosPaymentMethod, ReturnLine, ReturnLookup, ReturnReason, ReturnResult } from '../../types'
 
@@ -46,6 +50,48 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+// The sale as it was when the return was sent, next to how it is now
+function Comparison({ before, lookup }: { before: SaleSnapshot; lookup: ReturnLookup }) {
+  const { t, i18n } = useTranslation()
+  const isAr = i18n.language === 'ar'
+  const now = toSnapshot(lookup)
+  const price = (amount: number) => <bdi>{formatMoney(amount, lookup.sale.currency, isAr)}</bdi>
+  const lineName = (itemId: string) => {
+    const line = lookup.lines.find((l) => l.itemId === itemId)
+    if (!line) return '—'
+    const attributes = line.attributes.map((a) => (isAr ? a.valueAr || a.value : a.value)).join(' / ')
+    const name = isAr ? line.nameAr || line.name : line.name
+    return attributes ? `${name} (${attributes})` : name
+  }
+  return (
+    <table className="w-full rounded-card bg-surface text-sm text-ink">
+      <thead>
+        <tr className="text-xs text-muted">
+          <td />
+          <th scope="col" className="p-2 text-start font-medium">{t('returns.before')}</th>
+          <th scope="col" className="p-2 text-start font-medium">{t('returns.now')}</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line">
+        <tr>
+          <th scope="row" className="p-2 text-start font-medium">{t('orders.refunded')}</th>
+          <td className="p-2">{price(before.refundedAmount)}</td>
+          <td className="p-2">{price(now.refundedAmount)}</td>
+        </tr>
+        {Object.entries(before.returnable).map(([itemId, quantity]) => (
+          <tr key={itemId}>
+            <th scope="row" className="p-2 text-start font-normal">
+              {t('returns.returnable')}: <bdi>{lineName(itemId)}</bdi>
+            </th>
+            <td className="p-2">{quantity}</td>
+            <td className="p-2">{now.returnable[itemId] ?? '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
 // Fetches the sale and the refund methods, then shows the form
 export function ReturnFormPage() {
   const { orderId } = useParams()
@@ -53,10 +99,18 @@ export function ReturnFormPage() {
   const isAr = i18n.language === 'ar'
   const navigate = useNavigate()
 
-  const [data, setData] = useState<{ lookup: ReturnLookup; methods: PosPaymentMethod[]; unanswered: boolean } | null>(null)
+  const [data, setData] = useState<{
+    lookup: ReturnLookup
+    methods: PosPaymentMethod[]
+    unanswered: boolean
+    // Set when the sale changed since the unanswered return was sent
+    recorded?: SaleSnapshot
+  } | null>(null)
   const [error, setError] = useState<Failure | null>(null)
   const [retry, setRetry] = useState(0)
   const [pending, setPending] = useState(false)
+  // Reached without the lookup page (back button, address bar), so checked here too
+  const lockedOrderId = lockedElsewhere(useAuth().session?.user._id, orderId)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -68,12 +122,24 @@ export function ReturnFormPage() {
       apiClient.get('/catalog', { signal }),
     ])
       .then(([sale, catalog]) => {
+        const lookup = sale.data.data as ReturnLookup
         const stored = loadReturnDraft()
+        const unanswered = stored?.orderId === orderId && stored?.sent === true
+        // The comparison: any change since the return was sent clears the lock
+        const before = unanswered ? stored?.before : undefined
+        const now = toSnapshot(lookup)
+        const changed =
+          !!before &&
+          (toPiastres(before.refundedAmount) !== toPiastres(now.refundedAmount) ||
+            Object.entries(before.returnable).some(([itemId, quantity]) => now.returnable[itemId] !== quantity))
+        // The lock and its key go
+        if (changed) removeReturnDraft()
         setData({
-          lookup: sale.data.data,
+          lookup,
           methods: catalog.data.data.paymentMethods,
           // Read once, so the form stays up after the resend is answered
-          unanswered: stored?.orderId === orderId && stored?.sent === true,
+          unanswered: unanswered && !changed,
+          recorded: changed ? before : undefined,
         })
       })
       .catch((err) => {
@@ -100,7 +166,9 @@ export function ReturnFormPage() {
       </OrdersHeader>
 
       <div className="mx-auto max-w-2xl space-y-3 p-3">
-        {error ? (
+        {lockedOrderId ? (
+          <LockedReturnNotice orderId={lockedOrderId} />
+        ) : error ? (
           <div className="flex flex-col items-center gap-4 py-16">
             <p role="alert" className="text-center text-coral-600">
               {notFound ? t('returns.notFound') : ((isAr ? body?.messageAr : body?.message) ?? t('orders.loadError'))}
@@ -113,6 +181,13 @@ export function ReturnFormPage() {
           </div>
         ) : !data ? (
           <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
+        ) : data.recorded ? (
+          <div className="space-y-3">
+            <p role="status" className="rounded-control bg-primary-soft px-4 py-3 text-sm font-medium text-primary-ink">
+              {t('returns.recorded')}
+            </p>
+            <Comparison before={data.recorded} lookup={data.lookup} />
+          </div>
         ) : blocked ? (
           <p role="alert" className="py-16 text-center text-coral-600">
             {isAr ? blocked.messageAr : blocked.message}
@@ -124,6 +199,7 @@ export function ReturnFormPage() {
             methods={data.methods}
             pending={pending}
             setPending={setPending}
+            checked={data.unanswered}
           />
         )}
       </div>
@@ -136,9 +212,12 @@ interface FormProps {
   methods: PosPaymentMethod[]
   pending: boolean
   setPending: (pending: boolean) => void
+  // The sale was looked up again while this return was locked, and nothing had changed
+  checked: boolean
 }
 
-function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending, setPending }: FormProps) {
+function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, checked }: FormProps) {
+  const { sale, lines } = lookup
   const { t, i18n } = useTranslation()
   const isAr = i18n.language === 'ar'
   const navigate = useNavigate()
@@ -248,6 +327,12 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
       ],
     })
 
+  // The cashier's own check of the returns list: the only way to a new key while locked
+  const unlock = () => {
+    setFailure(null)
+    store({ ...draft, sent: false, before: undefined, idempotencyKey: makeIdempKey() })
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!canConfirm || pendingRef.current) return
@@ -255,7 +340,9 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
     setPending(true)
     setFailure(null)
     // Stored before sending, so a reload during the request can still repeat it
-    const sent: ReturnDraft = { ...draft, refunds, sent: true }
+    // A resend keeps the values of the first try
+    const before = draft.sent ? draft.before : toSnapshot(lookup)
+    const sent: ReturnDraft = { ...draft, refunds, sent: true, before }
     store(sent)
     try {
       const res = await apiClient.post(
@@ -282,9 +369,12 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
       setFailure(response ?? 'no-answer')
       // No answer or a server error: it may be recorded, so keep it as sent
       if (!response || (response.status ?? 500) >= 500) return
+      // Only a 400 unlocks. Any other refusal keeps the lock as it was before this try: a 403 is
+      // checked before the key, so it does not prove an earlier try was not recorded
+      const stillLocked = response.status !== 400 && draft.sent
       // The key belongs to another cashier's return: the next confirm uses a new one
       const keyUsed = response.status === 409 && response.data?.messageAr?.startsWith('هذا المفتاح مستخدم من قبل')
-      store({ ...sent, sent: false, idempotencyKey: keyUsed ? makeIdempKey() : sent.idempotencyKey })
+      store({ ...sent, sent: stillLocked, idempotencyKey: keyUsed && !stillLocked ? makeIdempKey() : sent.idempotencyKey })
     } finally {
       pendingRef.current = false
       setPending(false)
@@ -314,7 +404,7 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
         <Row label={t('orders.orderNumber')}><bdi dir="ltr">{sale.orderNumber}</bdi></Row>
         <Row label={t('orders.invoice')}>{sale.invoiceNumber ?? '—'}</Row>
         <Row label={t('returns.invoiceDate')}><bdi dir="ltr">{sale.invoiceDate ?? '—'}</bdi></Row>
-        <Row label={t('orders.date')}>{formatDateTime(sale.createdAt, isAr)}</Row>
+        <Row label={t('orders.date')}><bdi>{formatDateTime(sale.createdAt, isAr)}</bdi></Row>
         <Row label={t('orders.customer')}>
           {sale.customer ? <>{sale.customer.name} <bdi dir="ltr">{sale.customer.phone}</bdi></> : '—'}
         </Row>
@@ -508,6 +598,19 @@ function ReturnForm({ lookup: { sale, lines }, methods: catalogMethods, pending,
           {locked && <p className="font-medium">{t('returns.lockedWarning')}</p>}
           {failure && <p>{errorText()}</p>}
         </div>
+      )}
+
+      {locked && checked && !pending && !result && (
+        <>
+          {draft.before && <Comparison before={draft.before} lookup={lookup} />}
+          <button
+            type="button"
+            onClick={unlock}
+            className="w-full min-h-11 rounded-control border border-line text-ink-soft font-medium"
+          >
+            {t('returns.notInList')}
+          </button>
+        </>
       )}
 
       <button

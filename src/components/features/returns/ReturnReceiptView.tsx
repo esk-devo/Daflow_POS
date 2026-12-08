@@ -46,7 +46,7 @@ export function ReturnReceiptView({ receipt }: { receipt: PosReturnReceipt }) {
 
       <section className="border-t border-dashed border-black pt-2">
         <Row label={t('returns.returnNumber')}><bdi dir="ltr">{receipt.returnNumber}</bdi></Row>
-        <Row label={t('orders.date')}>{formatDateTime(receipt.createdAt, isAr)}</Row>
+        <Row label={t('orders.date')}><bdi>{formatDateTime(receipt.createdAt, isAr)}</bdi></Row>
         {register && <Row label={t('orders.register')}>{nameOf(register)}</Row>}
         {cashier && <Row label={t('orders.cashier')}>{nameOf(cashier)}</Row>}
         <Row label={t('orders.orderNumber')}><bdi dir="ltr">{sale.orderNumber}</bdi></Row>

@@ -166,7 +166,7 @@ export function ReturnsListPage() {
                       </button>
                     </td>
                     <td className="p-3"><bdi dir="ltr">{r.orderNumber}</bdi></td>
-                    <td className="p-3">{formatDateTime(r.createdAt, isAr)}</td>
+                    <td className="p-3"><bdi>{formatDateTime(r.createdAt, isAr)}</bdi></td>
                     <td className="p-3">{t(`returns.reasons.${r.reason}`, r.reason)}</td>
                     {/* The list carries no currency */}
                     <td className="p-3">{r.amount.toFixed(2)}</td>

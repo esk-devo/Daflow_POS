@@ -50,7 +50,7 @@ export function ReceiptView({ receipt }: { receipt: PosReceipt }) {
         <Row label={isAr ? 'تاريخ الفاتورة' : 'Invoice date'}>
           <bdi dir="ltr">{receipt.invoiceDate}</bdi>
         </Row>
-        <Row label={isAr ? 'الوقت' : 'Time'}>{time}</Row>
+        <Row label={isAr ? 'الوقت' : 'Time'}><bdi>{time}</bdi></Row>
         <Row label={isAr ? 'نقطة البيع' : 'Register'}>{nameOf(receipt.register)}</Row>
         <Row label={isAr ? 'الكاشير' : 'Cashier'}>{nameOf(receipt.cashier)}</Row>
       </section>

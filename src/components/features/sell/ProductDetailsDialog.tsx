@@ -6,11 +6,15 @@ import type { PosProduct } from '../../../types'
 
 interface Props {
   product: PosProduct
+  // Text of the add button, when the item does not go to the cart
+  addLabel?: string
+  // The server decides on stock: sold out items can be picked too
+  ignoreStock?: boolean
   onAdd: (variationId?: string) => void
   onClose: () => void
 }
 
-export function ProductDetailsDialog({ product, onAdd, onClose }: Props) {
+export function ProductDetailsDialog({ product, addLabel, ignoreStock = false, onAdd, onClose }: Props) {
   const { i18n } = useTranslation()
   const isEn = i18n.language === 'en'
   const nameOf = (item: { name: string; nameAr: string }) => (isEn ? item.name : item.nameAr)
@@ -20,7 +24,7 @@ export function ProductDetailsDialog({ product, onAdd, onClose }: Props) {
   const selected = product.variations.find((v) => v._id === selectedId)
   // The chosen variation's price replaces the product's
   const priced = selected ?? product
-  const canAdd = product.hasVariations ? !!selected : product.stock > 0
+  const canAdd = product.hasVariations ? !!selected : ignoreStock || product.stock > 0
 
   // Focus the dialog itself, not a button, so the Enter of a scan presses nothing
   useEffect(() => {
@@ -107,7 +111,7 @@ export function ProductDetailsDialog({ product, onAdd, onClose }: Props) {
                 <button
                   key={v._id}
                   type="button"
-                  disabled={v.stock <= 0}
+                  disabled={!ignoreStock && v.stock <= 0}
                   aria-pressed={v._id === selectedId}
                   onClick={() => setSelectedId(v._id)}
                   className={`flex min-h-16 w-full items-center gap-3 rounded-control border p-2 text-start disabled:opacity-50 ${
@@ -144,7 +148,7 @@ export function ProductDetailsDialog({ product, onAdd, onClose }: Props) {
           onClick={() => onAdd(selectedId)}
           className="min-h-12 shrink-0 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
         >
-          {isEn ? 'Add to cart' : 'أضف إلى العربة'}
+          {addLabel ?? (isEn ? 'Add to cart' : 'أضف إلى العربة')}
         </button>
       </div>
     </div>

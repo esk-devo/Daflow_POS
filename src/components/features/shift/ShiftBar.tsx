@@ -37,7 +37,7 @@ export function ShiftBar() {
           <div className="text-xs text-muted">
             <span dir="ltr" className="font-mono">{shift.shiftNumber}</span>
             {' · '}
-            {t('shift.openedAt')} {openedAt}
+            {t('shift.openedAt')} <bdi>{openedAt}</bdi>
           </div>
         </div>
 
@@ -55,6 +55,27 @@ export function ShiftBar() {
             className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
           >
             {t('returns.nav')}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/expenses')}
+            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          >
+            {t('expenses.nav')}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/transfers')}
+            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          >
+            {t('transfers.nav')}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/customers')}
+            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          >
+            {t('customers.nav')}
           </button>
           <button
             type="button"

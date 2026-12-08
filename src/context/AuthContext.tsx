@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { apiClient, refreshSession, setAccessToken } from '../utils/apiClient'
 import { loadCart, removeStoredCart } from '../utils/cartStorage'
+import { loadPendingExpense, removePendingExpense } from '../utils/expenseStorage'
 import { loadReturnDraft, removeReturnDraft } from '../utils/returnStorage'
+import { loadTransferDraft, removeTransferDraft } from '../utils/transferStorage'
 import type { PosSession } from '../types'
 
 type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'unreachable'
@@ -48,6 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (loadCart()?.userId !== data.user._id) removeStoredCart()
     // Same rule for an unfinished return
     if (loadReturnDraft()?.userId !== data.user._id) removeReturnDraft()
+    if (loadPendingExpense()?.userId !== data.user._id) removePendingExpense()
+    if (loadTransferDraft()?.userId !== data.user._id) removeTransferDraft()
     setSession(data)
     setStatus('signedIn')
     return data

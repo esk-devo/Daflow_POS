@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiClient } from '../../utils/apiClient'
 import { useCart } from '../../context/CartContext'
+import { rememberCurrency } from '../../utils/customers'
 import { CategoryBar } from '../../components/features/sell/CategoryBar'
 import { ScanInput } from '../../components/features/sell/ScanInput'
 import { ProductCard } from '../../components/features/sell/ProductCard'
@@ -9,15 +10,17 @@ import CartPanel from '../../components/features/sell/CartPanel'
 import { ProductDetailsDialog } from '../../components/features/sell/ProductDetailsDialog'
 import { PaymentModal, SaleSuccessDialog, type SaleResult } from '../../components/features/sell/PaymentModal'
 import { DiscountDialog } from '../../components/features/sell/DiscountDialog'
+import { CustomerPickerDialog } from '../../components/features/sell/CustomerPickerDialog'
 import { BundleCard } from '../../components/features/sell/BundleCard'
 import { BundleDetailsDialog } from '../../components/features/sell/BundleDetailsDialog'
 import type { PosProduct, PosBundle, PosCategory } from '../../types'
 
 export default function SellPage() {
   const { t, i18n } = useTranslation()
-  const { setCatalogMeta, addProduct, addBundle, clearCart, catalogMeta, discountId, setDiscountId } = useCart()
+  const { setCatalogMeta, addProduct, addBundle, clearCart, catalogMeta, discountId, setDiscountId, customer, setCustomer, saleSent } = useCart()
   const [paying, setPaying] = useState(false)
   const [discountsOpen, setDiscountsOpen] = useState(false)
+  const [customersOpen, setCustomersOpen] = useState(false)
   // A count, because quick scans can overlap
   const [pendingScans, setPendingScans] = useState(0)
   const [sale, setSale] = useState<SaleResult | null>(null)
@@ -67,6 +70,7 @@ export default function SellPage() {
             discounts: cd.discounts,
             currency: cd.currency,
           })
+          rememberCurrency(cd.currency)
           setCategories(cd.categories)
           setBundles(bndRes.data.data.bundles)
           catalogLoaded.current = true
@@ -195,6 +199,7 @@ export default function SellPage() {
           scanPending={pendingScans > 0}
           onCheckout={() => setPaying(true)}
           onOpenDiscounts={() => setDiscountsOpen(true)}
+          onOpenCustomers={() => setCustomersOpen(true)}
         />
       </div>
 
@@ -222,6 +227,17 @@ export default function SellPage() {
             setDiscountsOpen(false)
           }}
           onClose={() => setDiscountsOpen(false)}
+        />
+      )}
+
+      {customersOpen && !saleSent && (
+        <CustomerPickerDialog
+          selectedId={customer?._id}
+          onPick={(picked) => {
+            setCustomer(picked)
+            setCustomersOpen(false)
+          }}
+          onClose={() => setCustomersOpen(false)}
         />
       )}
 

@@ -91,3 +91,19 @@ export type ReturnReason = 'damaged' | 'wrong_item' | 'not_as_described' | 'size
 export interface PosReturnReceipt { returnId: string; returnNumber: string; createdAt: string; branch: { name: string; nameAr: string; address: string; phone: string } | null; cashier: { name: string; nameAr: string } | null; register: { name: string; nameAr: string } | null; sale: { orderId: string | null; orderNumber: string; invoiceNumber: number | null; invoiceDate: string | null; createdAt: string | null }; items: { name: string; nameAr: string; attributes: ReturnLine['attributes']; quantity: number; amount: number }[]; total: number; refunds: { name: string; nameAr: string; type: string; amount: number; reference: string | null }[]; reason: ReturnReason; notes: string; currency: PosCurrency | null }
 export interface ReturnResult { return: { _id: string; returnNumber: string; channel: string; status: string; source: string; restocked: boolean; order: string; orderNumber: string; createdAt: string }; receipt: PosReturnReceipt }
 export interface ReturnRow { _id: string; returnNumber: string; orderId: string; orderNumber: string; createdAt: string; reason: ReturnReason; amount: number; itemsCount: number; cashier: NamedRef | null; refunds: { name: string; nameAr: string; type: string; amount: number }[] }
+
+// --- Slice 5: Customers ---
+export interface PosCustomer { _id: string; name: string; avatar: string | null; phone: string; secondaryPhone: string; email: string; customerType: 'individual' | 'corporate'; companyName: string; taxNumber: string; notes: string; group: string; isActive: boolean; hasAccount: boolean; source: 'admin' | 'pos' | 'online'; totalOrders: number; totalSpent: number; lastOrderAt: string | null; lastOrderNumber: string | null; createdAt: string }
+export interface CustomerOrder { _id: string; orderNumber: string; channel: 'online' | 'pos'; status: string; paymentStatus: string; createdAt: string; grandTotal: number; refundedAmount: number; invoiceNumber: number | null; branch: NamedRef | null; canOpen: boolean }
+// The customer picked for a sale; name and phone are kept only to show them in the cart
+export interface CartCustomer { _id: string; name: string; phone: string }
+
+// --- Slice 6: Expenses ---
+export interface ExpenseCategory { _id: string; name: string; nameAr: string }
+export interface PosExpense { _id: string; title: string; titleAr: string; category: ExpenseCategory | null; amount: number; expenseDate: string; notes: string; receipt: string | null; recordedBy: NamedRef | null; shift: { shiftNumber: string; status: 'open' | 'closed' } | null; createdAt: string; canEdit: boolean }
+
+// --- Slice 7: Transfers ---
+export interface TransferPlace { _id: string; name: string; nameAr: string; code: string; type: 'warehouse' | 'branch' }
+export interface TransferItem { productId: string; variationId: string | null; name: string; nameAr: string; code: string; attributes: { name: string; value: string; nameAr?: string; valueAr?: string }[]; quantity: number }
+// direction is null only for an administrator without a branch or a shift
+export interface PosTransfer { _id: string; transferNumber: string; direction: 'in' | 'out' | null; from: TransferPlace | null; to: TransferPlace | null; lines: number; units: number; items: TransferItem[]; status: string; source: string; notes: string; createdBy: NamedRef | null; transferDate: string; createdAt: string }

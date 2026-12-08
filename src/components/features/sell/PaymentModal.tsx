@@ -54,7 +54,7 @@ function useDialog(focusRef: RefObject<HTMLButtonElement | null>, onEscape: () =
 export function PaymentModal({ paymentMethods, onSuccess, onClose }: Props) {
   const { t, i18n } = useTranslation()
   const ar = i18n.language === 'ar'
-  const { lines, discountId, idempKey, regenerateKey, quote, quoteLoading, quoteError, refreshQuote, catalogMeta } =
+  const { lines, discountId, customer, setSaleSent, idempKey, regenerateKey, quote, quoteLoading, quoteError, refreshQuote, catalogMeta } =
     useCart()
   const currency = (ar ? catalogMeta?.currency.symbolAr : catalogMeta?.currency.symbol) ?? ''
 
@@ -120,11 +120,14 @@ export function PaymentModal({ paymentMethods, onSuccess, onClose }: Props) {
     pendingRef.current = true
     setPending(true)
     setError(null)
+    // Set before sending, so a reload during the request keeps the lock; a success clears the cart
+    setSaleSent(true)
     try {
       const res = await apiClient.post(
         '/sales',
         {
           ...toSaleBody(lines, discountId),
+          customerId: customer?._id,
           payments: rows.map((r) => ({
             methodId: r.methodId,
             amount: toPiastres(r.amount) / 100,
@@ -142,6 +145,8 @@ export function PaymentModal({ paymentMethods, onSuccess, onClose }: Props) {
       const response = (err as { response?: { status?: number; data?: { message?: string; messageAr?: string } } })
         .response
       const messageAr = response?.data?.messageAr
+      // A clear refusal: nothing was recorded. No answer or a server error keeps the lock
+      if (response?.status && response.status >= 400 && response.status < 500) setSaleSent(false)
 
       // Prices or cart changed: nothing was charged, so close and quote again
       if (response?.status === 409 && (messageAr?.startsWith('تغيرت الأسعار') || messageAr?.startsWith('تغيرت السلة'))) {

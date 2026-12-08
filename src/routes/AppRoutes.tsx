@@ -11,6 +11,13 @@ import { RequireShift } from '../components/guards/RequireShift'
 import { ReturnLookupPage } from '../pages/returns/ReturnLookupPage'
 import { ReturnFormPage } from '../pages/returns/ReturnFormPage'
 import { ReturnsListPage } from '../pages/returns/ReturnsListPage'
+import { CustomersListPage } from '../pages/customers/CustomersListPage'
+import { CustomerDetailsPage } from '../pages/customers/CustomerDetailsPage'
+import { ExpensesListPage } from '../pages/expenses/ExpensesListPage'
+import { ExpenseDetailsPage } from '../pages/expenses/ExpenseDetailsPage'
+import { TransfersListPage } from '../pages/transfers/TransfersListPage'
+import { TransferDetailsPage } from '../pages/transfers/TransferDetailsPage'
+import { NewTransferPage } from '../pages/transfers/NewTransferPage'
 import SellPage from '../pages/sell/SellPage'
 import { CartProvider } from '../context/CartContext'
 
@@ -25,11 +32,21 @@ export function AppRoutes() {
         {/* Orders need no shift and no cart */}
         <Route path="/orders" element={<OrdersListPage />} />
         <Route path="/orders/:id" element={<OrderDetailsPage />} />
+        {/* Expenses are listed without a shift; the pages offer changes only with one */}
+        <Route path="/expenses" element={<ExpensesListPage />} />
+        <Route path="/expenses/:id" element={<ExpenseDetailsPage />} />
+        {/* Transfers are listed without a shift; sending one needs it */}
+        <Route path="/transfers" element={<TransfersListPage />} />
+        <Route path="/transfers/:id" element={<TransferDetailsPage />} />
+        {/* Customers can be viewed without a shift */}
+        <Route path="/customers" element={<CustomersListPage />} />
+        <Route path="/customers/:id" element={<CustomerDetailsPage />} />
         {/* The returns list needs no shift; making a return does */}
         <Route path="/returns" element={<ReturnsListPage />} />
         <Route element={<RequireShift />}>
           <Route path="/returns/new" element={<ReturnLookupPage />} />
           <Route path="/returns/new/:orderId" element={<ReturnFormPage />} />
+          <Route path="/transfers/new" element={<NewTransferPage />} />
         </Route>
         <Route
           path="/sell"

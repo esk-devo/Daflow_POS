@@ -171,7 +171,7 @@ export function OrdersListPage() {
                       </Link>
                     </td>
                     <td className="p-3">{o.invoiceNumber ?? '—'}</td>
-                    <td className="p-3">{formatDateTime(o.createdAt, isAr)}</td>
+                    <td className="p-3"><bdi>{formatDateTime(o.createdAt, isAr)}</bdi></td>
                     <td className="p-3">{o.customer?.name ?? '—'}</td>
                     <td className="p-3">{o.itemsCount}</td>
                     <td className="p-3">

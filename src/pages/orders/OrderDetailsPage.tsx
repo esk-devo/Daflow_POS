@@ -139,7 +139,7 @@ export function OrderDetailsPage() {
             <>
               <dl className={cardClass}>
                 <Row label={t('orders.invoice')}>{order.invoiceNumber ?? '—'}</Row>
-                <Row label={t('orders.date')}>{formatDateTime(order.createdAt, isAr)}</Row>
+                <Row label={t('orders.date')}><bdi>{formatDateTime(order.createdAt, isAr)}</bdi></Row>
                 <Row label={t('orders.channel')}>{t(`orders.channels.${order.channel}`)}</Row>
                 <Row label={t('orders.status')}>{t(`orders.statuses.${order.status}`, order.status)}</Row>
                 <Row label={t('orders.paymentStatus')}>{t(`orders.paymentStatuses.${order.paymentStatus}`, order.paymentStatus)}</Row>
@@ -208,7 +208,7 @@ export function OrderDetailsPage() {
                       <li key={r.returnNumber} className="flex flex-wrap justify-between gap-x-3 py-2 text-ink">
                         <bdi dir="ltr">{r.returnNumber}</bdi>
                         <span>{t(`orders.returnStatuses.${r.status}`, r.status)}</span>
-                        <span>{formatDateTime(r.createdAt, isAr)}</span>
+                        <span><bdi>{formatDateTime(r.createdAt, isAr)}</bdi></span>
                         <span>{t('orders.items')}: {r.itemsCount}</span>
                         <span>{r.amount != null ? money(r.amount) : '—'}</span>
                       </li>

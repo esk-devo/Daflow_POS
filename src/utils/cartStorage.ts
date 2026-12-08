@@ -1,4 +1,4 @@
-import type { CartLine } from '../types'
+import type { CartCustomer, CartLine } from '../types'
 
 const STORAGE_KEY = 'daflow_pos_cart'
 
@@ -8,6 +8,9 @@ export interface StoredCart {
   userId: string
   lines: CartLine[]
   discountId?: string
+  customer?: CartCustomer
+  // Sale sent without a clear answer: the customer is locked
+  saleSent?: boolean
   idempotencyKey: string
 }
 

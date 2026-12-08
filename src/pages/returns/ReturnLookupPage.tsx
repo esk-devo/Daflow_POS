@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { LockedReturnNotice } from '../../components/features/returns/LockedReturnNotice'
 import { ReturnsTabs } from '../../components/features/returns/ReturnsTabs'
 import { OrdersHeader } from '../../components/layout/OrdersHeader'
+import { useAuth } from '../../context/AuthContext'
 import { apiClient } from '../../utils/apiClient'
-import { loadReturnDraft, removeReturnDraft } from '../../utils/returnStorage'
+import { loadReturnDraft, lockedElsewhere } from '../../utils/returnStorage'
 import type { ReturnLookup } from '../../types'
 
 type ApiError = { response?: { status?: number; data?: { message?: string; messageAr?: string } } }
 // What went wrong, kept as is so the text follows the screen language
-type Problem = NonNullable<ApiError['response']> | 'no-answer' | { blocked: NonNullable<ReturnLookup['blocked']> }
+type Problem = NonNullable<ApiError['response']> | 'no-answer' | { blocked: NonNullable<ReturnLookup['blocked']> } | { lockedOrderId: string }
 
 const inputClass =
   'w-full h-11 px-3 rounded-control border border-line bg-surface text-ink focus-visible:border-primary'
@@ -19,6 +21,7 @@ export function ReturnLookupPage() {
   const { t, i18n } = useTranslation()
   const isAr = i18n.language === 'ar'
   const navigate = useNavigate()
+  const userId = useAuth().session?.user._id
 
   const [invoice, setInvoice] = useState('')
   const [date, setDate] = useState('')
@@ -32,10 +35,12 @@ export function ReturnLookupPage() {
     try {
       const res = await apiClient.get('/returns/lookup', { params, timeout: 15_000 })
       const data = res.data.data as ReturnLookup
-      // A fresh lookup of the sale drops its unanswered return
+      // An unanswered return of this sale stays locked: the form compares it with the sale
       const stored = loadReturnDraft()
-      if (stored?.sent && stored.orderId === data.sale.orderId) removeReturnDraft()
-      if (data.blocked) setProblem({ blocked: data.blocked })
+      const locked = stored?.sent && stored.orderId === data.sale.orderId
+      const lockedOrderId = lockedElsewhere(userId, data.sale.orderId)
+      if (lockedOrderId) setProblem({ lockedOrderId })
+      else if (data.blocked && !locked) setProblem({ blocked: data.blocked })
       // The form fetches the sale again by its id, so a reload there still works
       else navigate(`/returns/new/${data.sale.orderId}`)
     } catch (err) {
@@ -55,7 +60,7 @@ export function ReturnLookupPage() {
     lookup({ orderNumber: orderNumber.trim() })
   }
 
-  function problemText(p: Problem) {
+  function problemText(p: Exclude<Problem, { lockedOrderId: string }>) {
     if (p === 'no-answer') return t('orders.loadError')
     if ('blocked' in p) return isAr ? p.blocked.messageAr : p.blocked.message
     if (p.status === 404) return t('returns.notFound')
@@ -77,11 +82,14 @@ export function ReturnLookupPage() {
       </OrdersHeader>
 
       <div className="mx-auto max-w-md space-y-3 p-3">
-        {problem && (
-          <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
-            {problemText(problem)}
-          </p>
-        )}
+        {problem &&
+          (typeof problem === 'object' && 'lockedOrderId' in problem ? (
+            <LockedReturnNotice orderId={problem.lockedOrderId} />
+          ) : (
+            <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
+              {problemText(problem)}
+            </p>
+          ))}
 
         <form onSubmit={byInvoice} className="space-y-3 rounded-card bg-surface p-4 text-sm text-ink-soft">
           <label className="block space-y-1">

@@ -10,16 +10,17 @@ interface Props {
   scanPending: boolean
   onCheckout: () => void
   onOpenDiscounts: () => void
+  onOpenCustomers: () => void
 }
 
-export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDiscounts }: Props) {
+export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDiscounts, onOpenCustomers }: Props) {
   const {
     lines, quote, quoteLoading, quoteError, removeLine, changeQty, clearCart, catalogMeta,
-    discountId, setDiscountId,
+    discountId, setDiscountId, customer, setCustomer, saleSent,
   } = useCart()
   const { t, i18n } = useTranslation()
   const ar = i18n.language === 'ar'
-  const currency = (ar ? catalogMeta?.currency.symbolAr : catalogMeta?.currency.symbol) ?? 'ج.م'
+  const currency = (ar ? catalogMeta?.currency.symbolAr : catalogMeta?.currency.symbol) ?? ''
   // Not found when a restored cart's discount has ended; it can still be cleared
   const discount = catalogMeta?.discounts.find((d) => d._id === discountId)
 
@@ -137,6 +138,40 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
             </button>
           </div>
         )}
+      </div>
+
+      {/* Customer of the sale; none for a walk-in */}
+      <div className="border-t border-line px-3 py-2 shrink-0">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onOpenCustomers}
+            disabled={scanPending || saleSent}
+            className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 text-sm disabled:opacity-40"
+          >
+            <span className="text-ink-soft">{t('customers.one')}</span>
+            {customer ? (
+              <span className="min-w-0 text-end">
+                <bdi className="block truncate font-medium text-primary">{customer.name}</bdi>
+                <bdi dir="ltr" className="block text-xs text-muted">{customer.phone}</bdi>
+              </span>
+            ) : (
+              <span className="truncate font-medium text-primary">{t('customers.choose')}</span>
+            )}
+          </button>
+          {customer && (
+            <button
+              type="button"
+              onClick={() => setCustomer(undefined)}
+              disabled={saleSent}
+              aria-label={t('customers.clear')}
+              className="size-11 shrink-0 text-xl text-coral-600 disabled:opacity-40"
+            >
+              ×
+            </button>
+          )}
+        </div>
+        {saleSent && <p role="status" className="text-xs text-coral-600">{t('customers.saleLocked')}</p>}
       </div>
 
       {/* Discount, with the quote's error (often about the discount) beside it */}
