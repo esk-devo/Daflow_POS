@@ -7,6 +7,7 @@ import { CloseShiftPage } from '../pages/shift/CloseShiftPage'
 import { ZReportPage } from '../pages/shift/ZReportPage'
 import { OrdersListPage } from '../pages/orders/OrdersListPage'
 import { OrderDetailsPage } from '../pages/orders/OrderDetailsPage'
+import { RequirePermission } from '../components/guards/RequirePermission'
 import { RequireShift } from '../components/guards/RequireShift'
 import { ReturnLookupPage } from '../pages/returns/ReturnLookupPage'
 import { ReturnFormPage } from '../pages/returns/ReturnFormPage'
@@ -18,6 +19,8 @@ import { ExpenseDetailsPage } from '../pages/expenses/ExpenseDetailsPage'
 import { TransfersListPage } from '../pages/transfers/TransfersListPage'
 import { TransferDetailsPage } from '../pages/transfers/TransferDetailsPage'
 import { NewTransferPage } from '../pages/transfers/NewTransferPage'
+import { ReportsPage } from '../pages/reports/ReportsPage'
+import { ProfilePage } from '../pages/profile/ProfilePage'
 import SellPage from '../pages/sell/SellPage'
 import { CartProvider } from '../context/CartContext'
 
@@ -41,6 +44,11 @@ export function AppRoutes() {
         {/* Customers can be viewed without a shift */}
         <Route path="/customers" element={<CustomersListPage />} />
         <Route path="/customers/:id" element={<CustomerDetailsPage />} />
+        {/* Reports and the profile need no shift */}
+        <Route element={<RequirePermission permission="pos_reports:read" />}>
+          <Route path="/reports" element={<ReportsPage />} />
+        </Route>
+        <Route path="/profile" element={<ProfilePage />} />
         {/* The returns list needs no shift; making a return does */}
         <Route path="/returns" element={<ReturnsListPage />} />
         <Route element={<RequireShift />}>

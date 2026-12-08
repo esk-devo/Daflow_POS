@@ -107,7 +107,7 @@ export default function SellPage() {
 
   return (
     <div
-      className="flex h-[calc(100vh-56px)] overflow-hidden"
+      className="flex h-[calc(100vh-56px)] overflow-hidden lg:h-full"
       // Otherwise the Enter of the next scan would press the last clicked button again
       // The search box keeps its focus while the cashier types in it
       onClick={() => {

@@ -39,3 +39,12 @@ export function cairoInstant(day: string, time: '00:00:00.000' | '23:59:59.999')
   const wall = Date.parse(`${day}T${time}Z`)
   return new Date(wall - cairoOffset(wall - cairoOffset(wall))).toISOString()
 }
+
+// An hour of the day (0-23), already in business time, as a 12-hour label
+export function formatHour(hour: number, isAr: boolean): string {
+  return new Date(Date.UTC(2000, 0, 1, hour)).toLocaleTimeString(isAr ? 'ar-EG-u-nu-latn' : 'en-US', {
+    timeZone: 'UTC',
+    hour: 'numeric',
+    hour12: true,
+  })
+}

@@ -107,3 +107,11 @@ export interface TransferPlace { _id: string; name: string; nameAr: string; code
 export interface TransferItem { productId: string; variationId: string | null; name: string; nameAr: string; code: string; attributes: { name: string; value: string; nameAr?: string; valueAr?: string }[]; quantity: number }
 // direction is null only for an administrator without a branch or a shift
 export interface PosTransfer { _id: string; transferNumber: string; direction: 'in' | 'out' | null; from: TransferPlace | null; to: TransferPlace | null; lines: number; units: number; items: TransferItem[]; status: string; source: string; notes: string; createdBy: NamedRef | null; transferDate: string; createdAt: string }
+
+// --- Slice 8: Reports ---
+export interface ReportShift { _id: string; shiftNumber: string; status: 'open' | 'closed'; cashier: NamedRef | null; register: NamedRef | null; openedAt: string; closedAt: string | null; totalSales: number; ordersCount: number; expectedCash: number; /* null while the shift is open */ actualCash: number | null; difference: number | null }
+export interface ReportProduct { productId: string; variationId: string | null; name: string; nameAr: string; image: string | null; attributes: { name: string; value: string; nameAr?: string; valueAr?: string }[]; quantity: number; total: number }
+export interface ReportSummary { range: { from: string; to: string }; sales: { count: number; total: number; average: number; tax: number; discounts: number }; returns: { count: number; total: number }; netSales: number; expenses: { count: number; total: number }; cash: { in: number; out: number }; byPaymentMethod: { methodId: string; name: string; nameAr: string; type: string; count: number; amount: number }[]; byCashier: { cashierId: string | null; name: string; nameAr: string; count: number; total: number }[]; byHour: { hour: number; count: number; total: number }[]; topProducts: ReportProduct[]; shifts: ReportShift[] }
+
+// --- Slice 8: Profile ---
+export interface PosProfile { _id: string; name: string; nameAr: string; email: string; role: { name: string; nameAr: string } | null; isAdmin: boolean; branch: PosBranch | null; register: PosRegister | null; shift: { _id: string; shiftNumber: string; openedAt: string } | null; lastLogin: string | null; createdAt: string }

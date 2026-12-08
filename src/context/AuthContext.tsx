@@ -14,6 +14,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<PosSession>
   logout: () => Promise<void>
   setActiveShift: (shift: PosSession['activeShift']) => void
+  setUserNames: (names: Pick<PosSession['user'], 'name' | 'nameAr'>) => void
   retry: () => void
 }
 
@@ -68,8 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession((prev) => (prev ? { ...prev, activeShift: shift } : prev))
   }
 
+  // After the profile is edited
+  function setUserNames(names: Pick<PosSession['user'], 'name' | 'nameAr'>) {
+    setSession((prev) => (prev ? { ...prev, user: { ...prev.user, ...names } } : prev))
+  }
+
   return (
-    <AuthContext.Provider value={{ status, session, login, logout, setActiveShift, retry }}>
+    <AuthContext.Provider value={{ status, session, login, logout, setActiveShift, setUserNames, retry }}>
       {children}
     </AuthContext.Provider>
   )

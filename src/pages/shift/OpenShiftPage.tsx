@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../context/AuthContext'
 import { apiClient } from '../../utils/apiClient'
+import { hasPermission } from '../../utils/permissions'
 import type { PosRegister, PosShift } from '../../types'
 
 interface ApiErrorShape {
@@ -90,7 +91,7 @@ export function OpenShiftPage() {
         <header className="space-y-1">
           <h1 className="text-2xl font-display font-bold text-ink">{t('shift.title')}</h1>
           <p className="text-sm text-muted">
-            {(isAr ? session?.user.nameAr : session?.user.name) ?? ''}
+            {(isAr && session?.user.nameAr) || session?.user.name}
             {' · '}
             {(isAr ? session?.branch?.nameAr : session?.branch?.name) ?? ''}
           </p>
@@ -128,6 +129,22 @@ export function OpenShiftPage() {
             className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
           >
             {t('customers.nav')}
+          </button>
+          {hasPermission(session, 'pos_reports:read') && (
+            <button
+              type="button"
+              onClick={() => navigate('/reports')}
+              className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+            >
+              {t('reports.nav')}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/profile')}
+            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          >
+            {t('profile.nav')}
           </button>
         </header>
 

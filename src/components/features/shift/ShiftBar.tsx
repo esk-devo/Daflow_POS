@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../../context/AuthContext'
+import { hasPermission } from '../../../utils/permissions'
 import { CashMovementModal } from './CashMovementModal'
 
 export function ShiftBar() {
@@ -76,6 +77,22 @@ export function ShiftBar() {
             className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
           >
             {t('customers.nav')}
+          </button>
+          {hasPermission(session, 'pos_reports:read') && (
+            <button
+              type="button"
+              onClick={() => navigate('/reports')}
+              className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+            >
+              {t('reports.nav')}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/profile')}
+            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          >
+            {t('profile.nav')}
           </button>
           <button
             type="button"
