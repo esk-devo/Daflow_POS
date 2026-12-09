@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ExpenseFormDialog } from '../../components/features/expenses/ExpenseFormDialog'
 import { OrdersHeader } from '../../components/layout/OrdersHeader'
+import { Spinner } from '../../components/ui/Spinner'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { useAuth } from '../../context/AuthContext'
 import { apiClient } from '../../utils/apiClient'
 import { customerMoney as savedMoney } from '../../utils/customers'
@@ -13,8 +15,7 @@ type Scope = 'shift' | 'branch'
 
 const columns = ['title', 'category', 'amount', 'date', 'recordedBy', 'notes']
 
-const inputClass =
-  'w-full h-10 px-3 rounded-control border border-line bg-surface text-sm text-ink focus-visible:border-primary'
+const inputClass = 'field'
 
 export function ExpensesListPage() {
   const { t, i18n } = useTranslation()
@@ -92,7 +93,7 @@ export function ExpensesListPage() {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="min-h-11 px-4 rounded-control bg-primary text-on-primary font-medium"
+            className="btn btn-primary"
           >
             {t('expenses.add')}
           </button>
@@ -101,13 +102,13 @@ export function ExpensesListPage() {
         <button
           type="button"
           onClick={() => navigate('/shift/open')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary"
         >
           {t('orders.backToSell')}
         </button>
       </OrdersHeader>
 
-      <div className="space-y-3 p-3">
+      <div className="space-y-3 p-3 md:p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div role="group" aria-label={t('expenses.scope')} className="flex gap-2">
             {(['shift', 'branch'] as const).map((scope) => (
@@ -117,7 +118,7 @@ export function ExpensesListPage() {
                 aria-pressed={filters.scope === scope}
                 disabled={scope === 'shift' && !hasShift}
                 onClick={() => setFilters((prev) => ({ ...prev, scope, page: 1 }))}
-                className={`min-h-11 px-4 rounded-control font-medium disabled:opacity-40 ${
+                className={`btn disabled:opacity-40 ${
                   filters.scope === scope ? 'bg-primary-soft text-primary-ink' : 'border border-line text-ink-soft'
                 }`}
               >
@@ -127,7 +128,7 @@ export function ExpensesListPage() {
           </div>
           {filters.scope === 'branch' &&
             (['from', 'to'] as const).map((key) => (
-              <label key={key} className="block space-y-1 text-xs text-ink-soft">
+              <label key={key} className="block space-y-1 text-sm text-ink-soft">
                 <span className="block">{t(`orders.${key}`)}</span>
                 <input
                   type="date"
@@ -148,19 +149,24 @@ export function ExpensesListPage() {
         )}
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
-        ) : error ? (
-          <div className="flex flex-col items-center gap-4 py-16">
-            <p role="alert" className="text-coral-600">{error}</p>
-            <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
-              {t('server.retry')}
-            </button>
+          <div className="py-16">
+            <Spinner label={t('orders.loading')} />
           </div>
+        ) : error ? (
+          <EmptyState
+            tone="error"
+            title={error}
+            action={
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
+                {t('server.retry')}
+              </button>
+            }
+          />
         ) : expenses.length === 0 ? (
-          <p className="py-16 text-center text-muted">{t('expenses.empty')}</p>
+          <EmptyState title={t('expenses.empty')} />
         ) : (
-          <div className="overflow-x-auto rounded-card bg-surface">
-            <table className="w-full whitespace-nowrap text-sm text-ink">
+          <div className="overflow-x-auto card max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+            <table className="data-table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   {columns.map((c) => (
@@ -168,19 +174,19 @@ export function ExpensesListPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="md:divide-y md:divide-line">
                 {expenses.map((e) => (
                   <tr key={e._id} onClick={() => navigate(`/expenses/${e._id}`)} className="cursor-pointer hover:bg-surface-3">
-                    <td className="p-3">
+                    <td data-label={t(`expenses.${columns[0]}`)}>
                       <Link to={`/expenses/${e._id}`} onClick={(event) => event.stopPropagation()} className="font-medium text-primary">
                         <bdi>{titleOf(e)}</bdi>
                       </Link>
                     </td>
-                    <td className="p-3">{e.category ? nameOf(e.category) : '—'}</td>
-                    <td className="p-3"><bdi>{savedMoney(e.amount, isAr)}</bdi></td>
-                    <td className="p-3"><bdi>{formatDateTime(e.expenseDate, isAr)}</bdi></td>
-                    <td className="p-3">{e.recordedBy ? nameOf(e.recordedBy) : '—'}</td>
-                    <td className="max-w-xs truncate p-3">{e.notes || '—'}</td>
+                    <td data-label={t(`expenses.${columns[1]}`)}>{e.category ? nameOf(e.category) : '—'}</td>
+                    <td data-label={t(`expenses.${columns[2]}`)}><bdi>{savedMoney(e.amount, isAr)}</bdi></td>
+                    <td data-label={t(`expenses.${columns[3]}`)}><bdi>{formatDateTime(e.expenseDate, isAr)}</bdi></td>
+                    <td data-label={t(`expenses.${columns[4]}`)}>{e.recordedBy ? nameOf(e.recordedBy) : '—'}</td>
+                    <td data-label={t(`expenses.${columns[5]}`)} className="md:max-w-xs md:truncate">{e.notes || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -194,7 +200,7 @@ export function ExpensesListPage() {
               type="button"
               disabled={loading || pagination.page <= 1}
               onClick={() => setFilters((prev) => ({ ...prev, page: pagination.page - 1 }))}
-              className="min-h-11 px-4 rounded-control border border-line disabled:opacity-40"
+              className="btn btn-secondary"
             >
               {t('orders.previous')}
             </button>
@@ -203,7 +209,7 @@ export function ExpensesListPage() {
               type="button"
               disabled={loading || pagination.page >= pagination.pages}
               onClick={() => setFilters((prev) => ({ ...prev, page: pagination.page + 1 }))}
-              className="min-h-11 px-4 rounded-control border border-line disabled:opacity-40"
+              className="btn btn-secondary"
             >
               {t('orders.next')}
             </button>

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Badge } from '../../ui/Badge'
 import type { PosProduct } from '../../../types'
 
 interface Props {
@@ -15,24 +16,28 @@ export function ProductCard({ product, onOpen }: Props) {
     <button
       type="button"
       onClick={() => onOpen(product)}
-      className="flex flex-col min-h-36 overflow-hidden rounded-card bg-surface text-start transition-shadow hover:shadow-[var(--shadow-pop)]"
+      className="product-card flex flex-col overflow-hidden rounded-[20px] border border-line bg-surface text-start shadow-[var(--shadow-float)]"
     >
-      {product.mainImage ? (
-        <img src={`${import.meta.env.VITE_API_URL}${product.mainImage}`} alt="" className="h-24 w-full object-cover" />
-      ) : (
-        <div className="h-24 w-full bg-surface-3" />
-      )}
+      {/* The wrapper clips the zoomed image; the transition is on the image only */}
+      <div className="aspect-[4/4.2] w-full overflow-hidden bg-surface-3">
+        {product.mainImage && (
+          <img
+            src={`${import.meta.env.VITE_API_URL}${product.mainImage}`}
+            alt=""
+            className="product-card-img size-full object-cover"
+          />
+        )}
+      </div>
 
-      <div className="w-full p-2">
-        <div className="truncate text-sm font-medium text-ink">{name}</div>
-        <div className="text-sm text-primary">{product.priceShown.toFixed(2)}</div>
+      <div className="w-full space-y-0.5 p-3">
+        {/* Two lines, so a long name is not cut to a few letters */}
+        <div className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-ink">{name}</div>
+        <div className="text-sm font-semibold text-primary">{product.priceShown.toFixed(2)}</div>
         {product.taxInPrice && (
           <div className="text-xs text-muted">{isEn ? '(incl. tax)' : '(شامل الضريبة)'}</div>
         )}
         {product.stock > 0 && product.stock <= 5 && (
-          <div className="text-xs text-muted">
-            {isEn ? `${product.stock} left` : `متبقي ${product.stock}`}
-          </div>
+          <Badge>{isEn ? `${product.stock} left` : `متبقي ${product.stock}`}</Badge>
         )}
       </div>
     </button>

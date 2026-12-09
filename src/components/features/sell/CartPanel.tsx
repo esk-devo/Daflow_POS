@@ -45,8 +45,12 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
   // Empty cart
   if (lines.length === 0) {
     return (
-      <div className="flex-1 flex items-center justify-center text-muted text-sm">
-        {ar ? 'العربة فارغة' : 'Cart is empty'}
+      <div className="flex flex-1 items-center justify-between gap-3 p-3 text-sm text-muted lg:justify-center">
+        <span>{ar ? 'العربة فارغة' : 'Cart is empty'}</span>
+        {/* Below lg the bottom sheet keeps its checkout button, disabled until there is something to pay */}
+        <button type="button" disabled className="btn btn-primary btn-lg lg:hidden">
+          {ar ? 'الدفع' : 'Checkout'}
+        </button>
       </div>
     )
   }
@@ -55,25 +59,25 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
   const hasRows = quote?.lines.some((q) => lines.some((l) => cartLineKey(l) === cartLineKey(q))) ?? false
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Lines */}
-      <div className="flex-1 overflow-y-auto divide-y divide-line">
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Lines; folded away while the bottom sheet is collapsed */}
+      <div className="min-h-0 flex-1 divide-y divide-line overflow-y-auto max-lg:group-data-[collapsed=true]/sheet:hidden">
         {quote?.lines.map((line) => {
           const key = cartLineKey(line)
           const cartLine = lines.find((l) => cartLineKey(l) === key)
           // Removed since this quote was made: hide it at once
           if (!cartLine) return null
           return (
-          <div key={line.kind === 'product' ? key : line.key} className="p-3 flex gap-2 items-start">
+          <div key={line.kind === 'product' ? key : line.key} className="flex items-start gap-3 p-3">
             {/* Decorative: the name is next to it */}
             {line.image ? (
-              <img src={imageUrl(line.image)} alt="" className="size-10 shrink-0 rounded-control object-cover" />
+              <img src={imageUrl(line.image)} alt="" className="size-12 shrink-0 rounded-control object-cover" />
             ) : (
-              <div className="size-10 shrink-0 rounded-control bg-surface-3" />
+              <div className="size-12 shrink-0 rounded-control bg-surface-3" />
             )}
             {/* Name + attributes */}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">
+              <p className="line-clamp-2 text-sm font-medium leading-snug">
                 {ar ? line.nameAr : line.name}
               </p>
               {line.attributes && (
@@ -85,34 +89,44 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
                 </p>
               ))}
               {/* Qty controls */}
-              <div className="flex items-center gap-2 mt-1">
+              <div className="mt-1 flex items-center gap-1">
+                {/* 32px to look at, 44px to tap */}
                 <button
                   onClick={() => changeQty(key, -1)}
-                  className="w-6 h-6 rounded-full border border-line text-ink text-sm flex items-center justify-center"
-                >−</button>
-                <span className="text-sm w-5 text-center">
+                  className="group/qty flex size-11 items-center justify-center"
+                >
+                  <span className="flex size-8 items-center justify-center rounded-full border border-line text-lg text-ink group-hover/qty:bg-surface-2">−</span>
+                </button>
+                <span className="w-7 text-center text-sm font-medium">
                   {line.kind === 'product' ? cartLine.quantity : line.quantity}
                 </span>
                 <button
                   onClick={() => changeQty(key, 1)}
-                  className="w-6 h-6 rounded-full border border-line text-ink text-sm flex items-center justify-center"
-                >+</button>
+                  className="group/qty flex size-11 items-center justify-center"
+                >
+                  <span className="flex size-8 items-center justify-center rounded-full border border-line text-lg text-ink group-hover/qty:bg-surface-2">+</span>
+                </button>
               </div>
             </div>
-            {/* Price + remove */}
-            <div className="flex flex-col items-end gap-1 shrink-0">
-              <span className="text-sm font-medium text-primary">
+            {/* Remove, with the line total under it */}
+            <div className="flex shrink-0 flex-col items-end">
+              <button
+                type="button"
+                onClick={() => removeLine(key)}
+                aria-label={t('sell.removeItem')}
+                title={t('sell.removeItem')}
+                className="flex size-11 items-center justify-center rounded-control text-coral-600 hover:bg-surface-2"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-5">
+                  <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+                </svg>
+              </button>
+              <span className="text-sm font-semibold text-primary">
                 {line.lineNoAddedTax.toFixed(2)}
               </span>
               {line.taxInPrice && (
-                <span className="text-[10px] text-muted">{ar ? '(شامل الضريبة)' : '(incl. tax)'}</span>
+                <span className="text-xs text-muted">{ar ? '(شامل الضريبة)' : '(incl. tax)'}</span>
               )}
-              <button
-                onClick={() => removeLine(key)}
-                className="text-[10px] text-coral-600 mt-1"
-              >
-                {ar ? 'حذف' : 'Remove'}
-              </button>
             </div>
           </div>
           )
@@ -132,7 +146,7 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
               onClick={() => {
                 if (window.confirm(t('cart.clearConfirm'))) clearCart()
               }}
-              className="min-h-11 px-4 rounded-control border border-line text-sm text-coral-600 font-medium"
+              className="btn btn-secondary text-coral-600"
             >
               {ar ? 'إفراغ العربة' : 'Clear cart'}
             </button>
@@ -141,7 +155,7 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
       </div>
 
       {/* Customer of the sale; none for a walk-in */}
-      <div className="border-t border-line px-3 py-2 shrink-0">
+      <div className="shrink-0 border-t border-line px-3 py-1 max-lg:group-data-[collapsed=true]/sheet:hidden">
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -152,11 +166,11 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
             <span className="text-ink-soft">{t('customers.one')}</span>
             {customer ? (
               <span className="min-w-0 text-end">
-                <bdi className="block truncate font-medium text-primary">{customer.name}</bdi>
+                <bdi className="block truncate font-semibold text-primary">{customer.name}</bdi>
                 <bdi dir="ltr" className="block text-xs text-muted">{customer.phone}</bdi>
               </span>
             ) : (
-              <span className="truncate font-medium text-primary">{t('customers.choose')}</span>
+              <span className="truncate font-semibold text-primary">{t('customers.choose')}</span>
             )}
           </button>
           {customer && (
@@ -165,7 +179,7 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
               onClick={() => setCustomer(undefined)}
               disabled={saleSent}
               aria-label={t('customers.clear')}
-              className="size-11 shrink-0 text-xl text-coral-600 disabled:opacity-40"
+              className="btn-icon border-0 text-coral-600 disabled:opacity-40"
             >
               ×
             </button>
@@ -175,8 +189,12 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
       </div>
 
       {/* Discount, with the quote's error (often about the discount) beside it */}
-      <div className="border-t border-line px-3 py-2 shrink-0">
-        <div className="flex items-center gap-1">
+      <div
+        className={`shrink-0 border-t border-line px-3 py-1 ${
+          quoteError ? '' : 'max-lg:group-data-[collapsed=true]/sheet:hidden'
+        }`}
+      >
+        <div className="flex items-center gap-1 max-lg:group-data-[collapsed=true]/sheet:hidden">
           <button
             type="button"
             onClick={onOpenDiscounts}
@@ -184,7 +202,7 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
             className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 text-sm disabled:opacity-40"
           >
             <span className="text-ink-soft">{ar ? 'الخصم' : 'Discount'}</span>
-            <span className="truncate font-medium text-primary">
+            <span className="truncate font-semibold text-primary">
               {discount
                 ? ar ? discount.nameAr : discount.name
                 : discountId
@@ -197,53 +215,57 @@ export default function CartPanel({ bundles, scanPending, onCheckout, onOpenDisc
               type="button"
               onClick={() => setDiscountId(undefined)}
               aria-label={ar ? 'إزالة الخصم' : 'Remove discount'}
-              className="size-11 shrink-0 text-xl text-coral-600"
+              className="btn-icon border-0 text-coral-600"
             >
               ×
             </button>
           )}
         </div>
         {quoteError && (
-          <p role="alert" className="text-xs text-coral-600">{quoteError}</p>
+          <p role="alert" className="py-1 text-sm text-coral-600">{quoteError}</p>
         )}
       </div>
 
-      {/* Totals; hidden on an error, as the last quote no longer matches the cart */}
-      {quote && !quoteLoading && !quoteError && (
-        <div className="border-t border-line p-3 space-y-1 text-sm shrink-0">
-          <div className="flex justify-between text-muted">
-            <span>{ar ? 'المجموع' : 'Items'}</span>
-            <span>{quote.totals.itemsNoAddedTax.toFixed(2)} {currency}</span>
+      {/* Totals and checkout. Below lg this is the bottom bar: the total and the button stay visible */}
+      <div className="shrink-0 space-y-2 border-t border-line bg-surface p-3">
+        {/* Totals; hidden on an error, as the last quote no longer matches the cart */}
+        {quote && !quoteLoading && !quoteError && (
+          <div className="space-y-2 text-sm max-lg:group-data-[collapsed=true]/sheet:hidden">
+            <div className="flex justify-between text-ink-soft">
+              <span>{ar ? 'المجموع' : 'Items'}</span>
+              <span>{quote.totals.itemsNoAddedTax.toFixed(2)} {currency}</span>
+            </div>
+            {quote.totals.taxShown > 0 && (
+              <div className="flex justify-between text-ink-soft">
+                <span>{ar ? 'الضريبة' : 'Tax'}</span>
+                <span>+{quote.totals.taxShown.toFixed(2)} {currency}</span>
+              </div>
+            )}
+            {quote.totals.discountNoAddedTax > 0 && (
+              <div className="flex justify-between font-medium text-primary-ink">
+                <span>{ar ? 'الخصم' : 'Discount'}</span>
+                <span>−{quote.totals.discountNoAddedTax.toFixed(2)} {currency}</span>
+              </div>
+            )}
           </div>
-          {quote.totals.taxShown > 0 && (
-            <div className="flex justify-between text-muted">
-              <span>{ar ? 'الضريبة' : 'Tax'}</span>
-              <span>+{quote.totals.taxShown.toFixed(2)} {currency}</span>
+        )}
+        <div className="flex flex-col gap-2 max-lg:flex-row max-lg:items-center max-lg:gap-3">
+          {quote && !quoteLoading && !quoteError && (
+            <div className="flex items-baseline justify-between gap-2 border-t border-line pt-3 text-lg font-bold max-lg:flex-col max-lg:items-start max-lg:justify-center max-lg:gap-0 max-lg:border-t-0 max-lg:pt-0">
+              <span>{ar ? 'الإجمالي' : 'Total'}</span>
+              <span className="text-xl text-primary lg:text-2xl">{quote.totals.grandTotal.toFixed(2)} {currency}</span>
             </div>
           )}
-          {quote.totals.discountNoAddedTax > 0 && (
-            <div className="flex justify-between text-mango-600">
-              <span>{ar ? 'الخصم' : 'Discount'}</span>
-              <span>−{quote.totals.discountNoAddedTax.toFixed(2)} {currency}</span>
-            </div>
-          )}
-          <div className="flex justify-between font-semibold text-base pt-1 border-t border-line">
-            <span>{ar ? 'الإجمالي' : 'Total'}</span>
-            <span className="text-primary">{quote.totals.grandTotal.toFixed(2)} {currency}</span>
-          </div>
+          {/* Checkout button */}
+          <button
+            type="button"
+            onClick={onCheckout}
+            disabled={!quote || quoteLoading || !!quoteError || scanPending}
+            className="btn btn-primary btn-lg w-full max-lg:flex-1"
+          >
+            {ar ? 'الدفع' : 'Checkout'}
+          </button>
         </div>
-      )}
-
-      {/* Checkout button */}
-      <div className="p-3 shrink-0">
-        <button
-          type="button"
-          onClick={onCheckout}
-          disabled={!quote || quoteLoading || !!quoteError || scanPending}
-          className="w-full min-h-12 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
-        >
-          {ar ? 'الدفع' : 'Checkout'}
-        </button>
       </div>
     </div>
   )

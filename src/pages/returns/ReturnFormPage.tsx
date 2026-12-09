@@ -37,10 +37,10 @@ const toPiastres = (value: string | number) => Math.round(Number(value) * 100) |
 const money = (piastres: number) => (piastres / 100).toFixed(2)
 
 const inputClass =
-  'w-full h-11 px-3 rounded-control border border-line bg-surface text-ink focus-visible:border-primary'
-const cardClass = 'space-y-3 rounded-card bg-surface p-4 text-sm'
+  'field'
+const cardClass = 'space-y-3 card p-4 text-sm'
 const headerButtonClass =
-  'min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium disabled:opacity-40'
+  'btn btn-secondary'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -65,7 +65,7 @@ function Comparison({ before, lookup }: { before: SaleSnapshot; lookup: ReturnLo
     return attributes ? `${name} (${attributes})` : name
   }
   return (
-    <table className="w-full rounded-card bg-surface text-sm text-ink">
+    <table className="w-full card text-sm text-ink">
       <thead>
         <tr className="text-xs text-muted">
           <td />
@@ -220,7 +220,7 @@ export function ReturnFormPage() {
               {notFound ? t('returns.notFound') : ((isAr ? body?.messageAr : body?.message) ?? t('orders.loadError'))}
             </p>
             {!notFound && (
-              <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
                 {t('server.retry')}
               </button>
             )}
@@ -241,7 +241,7 @@ export function ReturnFormPage() {
               {t('returns.recorded')}
             </p>
             {data.refusal && (
-              <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
+              <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm font-medium text-coral-600">
                 {(isAr ? data.refusal.data?.messageAr : data.refusal.data?.message) ?? t('returns.submitError')}
               </p>
             )}
@@ -543,7 +543,7 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
         <Row label={t('orders.refunded')}>{price(sale.refundedAmount)}</Row>
       </dl>
 
-      <ul className="divide-y divide-line rounded-card bg-surface px-4 text-sm">
+      <ul className="divide-y divide-line card px-4 text-sm">
         {rows.map((row) => {
           const first = row.lines[0]
           const count = draft.quantities[row.key] ?? 0
@@ -588,7 +588,7 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
                   aria-label={t('returns.decrease')}
                   disabled={readOnly || count <= 0}
                   onClick={() => setQuantity(row, count - 1)}
-                  className="size-11 rounded-control border border-line text-xl text-ink disabled:opacity-40"
+                  className="btn-icon text-ink"
                 >
                   −
                 </button>
@@ -598,7 +598,7 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
                   aria-label={t('returns.increase')}
                   disabled={readOnly || count >= row.max}
                   onClick={() => setQuantity(row, count + 1)}
-                  className="size-11 rounded-control border border-line text-xl text-ink disabled:opacity-40"
+                  className="btn-icon text-ink"
                 >
                   +
                 </button>
@@ -630,7 +630,7 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
             rows={2}
             value={draft.notes}
             onChange={(e) => store({ ...draft, notes: e.target.value })}
-            className="w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:border-primary"
+            className="field h-auto py-2"
           />
         </label>
       </fieldset>
@@ -679,7 +679,7 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
                   type="button"
                   onClick={() => changeContents({ refunds: refunds.filter((r) => r.id !== row.id) })}
                   aria-label={t('returns.removeRefund')}
-                  className="size-11 shrink-0 rounded-control text-xl text-coral-600"
+                  className="btn-icon border-0 text-coral-600"
                 >
                   ×
                 </button>
@@ -703,7 +703,7 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
         ))}
 
         {refunds.length < MAX_REFUNDS && methods.length > 0 && (
-          <button type="button" onClick={addRefund} className="w-full min-h-11 rounded-control bg-primary-soft text-primary-ink font-medium">
+          <button type="button" onClick={addRefund} className="btn btn-soft w-full">
             {t('returns.addRefund')}
           </button>
         )}
@@ -725,7 +725,7 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
       </fieldset>
 
       {(failure || (locked && !foreign)) && !pending && !result && (
-        <div role="alert" className="space-y-1 rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
+        <div role="alert" className="space-y-1 rounded-control bg-coral-50 px-4 py-3 text-sm font-medium text-coral-600">
           {locked && !foreign && <p className="font-medium">{t('returns.lockedWarning')}</p>}
           {failure && <p>{errorText()}</p>}
         </div>
@@ -737,7 +737,7 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
           <button
             type="button"
             onClick={unlock}
-            className="w-full min-h-11 rounded-control border border-line text-ink-soft font-medium"
+            className="btn btn-secondary w-full"
           >
             {t('returns.notInList')}
           </button>
@@ -747,7 +747,7 @@ function ReturnForm({ lookup, methods: catalogMethods, pending, setPending, chec
       <button
         type="submit"
         disabled={!canConfirm}
-        className="w-full min-h-12 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
+        className="btn btn-primary btn-lg w-full"
       >
         {t(pending ? 'returns.confirming' : 'returns.confirm')}
       </button>

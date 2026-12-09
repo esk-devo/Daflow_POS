@@ -35,7 +35,7 @@ export function DiscountDialog({ discounts, selectedId, currency, onPick, onClos
       type="button"
       aria-pressed={id === selectedId}
       onClick={() => onPick(id)}
-      className={`flex min-h-12 w-full items-center gap-3 rounded-control border px-3 py-2 text-start ${
+      className={`option-row ${
         id === selectedId ? 'border-primary bg-primary-soft' : 'border-line'
       }`}
     >
@@ -43,13 +43,13 @@ export function DiscountDialog({ discounts, selectedId, currency, onPick, onClos
         <span className="block text-sm font-medium text-ink">{label}</span>
         {note && <span className="block text-xs text-muted">{note}</span>}
       </span>
-      {value && <span className="shrink-0 text-sm font-medium text-primary">{value}</span>}
+      {value && <span className="shrink-0 text-sm font-semibold text-primary">{value}</span>}
     </button>
   )
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
+      className="dialog-overlay"
       onClick={(e) => {
         // Only a click on the overlay itself closes the dialog
         if (e.target === e.currentTarget) onClose()
@@ -61,7 +61,7 @@ export function DiscountDialog({ discounts, selectedId, currency, onPick, onClos
         role="dialog"
         aria-modal="true"
         aria-labelledby="discount-title"
-        className="flex max-h-[80vh] w-full max-w-sm flex-col gap-4 rounded-shell bg-surface p-6 shadow-pop outline-none"
+        className="dialog-panel flex max-w-sm flex-col gap-4"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="discount-title" className="text-start text-xl font-display font-bold text-ink">
@@ -71,7 +71,7 @@ export function DiscountDialog({ discounts, selectedId, currency, onPick, onClos
             type="button"
             onClick={onClose}
             aria-label={ar ? 'إغلاق' : 'Close'}
-            className="size-11 shrink-0 rounded-control border border-line text-xl text-ink-soft"
+            className="btn-icon"
           >
             ×
           </button>

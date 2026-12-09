@@ -33,7 +33,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-const cardClass = 'space-y-1 rounded-card bg-surface p-4 text-sm'
+const cardClass = 'space-y-1 card p-4 text-sm'
 
 export function OrderDetailsPage() {
   const { id } = useParams()
@@ -103,7 +103,7 @@ export function OrderDetailsPage() {
               type="button"
               onClick={printReceipt}
               disabled={receiptLoading}
-              className="min-h-11 px-4 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
+              className="btn btn-primary"
             >
               {t('orders.printReceipt')}
             </button>
@@ -111,7 +111,7 @@ export function OrderDetailsPage() {
           <button
             type="button"
             onClick={() => navigate('/orders')}
-            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+            className="btn btn-secondary"
           >
             {t('orders.backToList')}
           </button>
@@ -128,7 +128,7 @@ export function OrderDetailsPage() {
                 {notFound ? t('orders.notFound') : messageOf(error, t('orders.loadError'))}
               </p>
               {!notFound && (
-                <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
+                <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
                   {t('server.retry')}
                 </button>
               )}
@@ -157,7 +157,7 @@ export function OrderDetailsPage() {
                 {order.notes && <Row label={t('orders.notes')}>{order.notes}</Row>}
               </dl>
 
-              <div className="space-y-3 rounded-card bg-surface p-4 text-sm">
+              <div className="space-y-3 card p-4 text-sm">
                 {groupByBundle(order.items).map((group, g) => (
                   <div key={g} className="space-y-2">
                     {group.bundle && <p className="font-medium text-ink">{nameOf(group.bundle)}</p>}

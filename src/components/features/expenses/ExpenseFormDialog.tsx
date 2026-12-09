@@ -20,7 +20,7 @@ type ApiError = { response?: { status?: number; data?: Body } }
 const TIMEOUT_MS = 30_000
 
 const inputClass =
-  'w-full h-11 px-3 rounded-control border border-line bg-surface text-ink focus-visible:border-primary'
+  'field'
 
 export function ExpenseFormDialog({ expense, onSaved, onClose }: Props) {
   const { t, i18n } = useTranslation()
@@ -148,7 +148,7 @@ export function ExpenseFormDialog({ expense, onSaved, onClose }: Props) {
   const failureText = failure && (isAr ? failure.messageAr : failure.message)
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4">
+    <div className="dialog-overlay">
       <form
         ref={dialogRef}
         tabIndex={-1}
@@ -156,7 +156,7 @@ export function ExpenseFormDialog({ expense, onSaved, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="expense-form-title"
-        className="flex max-h-[90vh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-shell bg-surface p-6 text-sm text-ink-soft shadow-pop outline-none"
+        className="dialog-panel flex max-w-md flex-col gap-4 overflow-y-auto text-sm text-ink-soft"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="expense-form-title" className="text-start text-xl font-display font-bold text-ink">
@@ -167,7 +167,7 @@ export function ExpenseFormDialog({ expense, onSaved, onClose }: Props) {
             onClick={close}
             disabled={pending}
             aria-label={t('returns.close')}
-            className="size-11 shrink-0 rounded-control border border-line text-xl text-ink-soft disabled:opacity-40"
+            className="btn-icon disabled:opacity-40"
           >
             ×
           </button>
@@ -208,13 +208,13 @@ export function ExpenseFormDialog({ expense, onSaved, onClose }: Props) {
               maxLength={500}
               value={fields.notes}
               onChange={(e) => change({ notes: e.target.value })}
-              className="w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:border-primary"
+              className="field h-auto py-2"
             />
           </label>
         </fieldset>
 
         {(failure || locked) && !pending && (
-          <div role="alert" className="space-y-1 rounded-control bg-coral-50 px-4 py-3 text-coral-600">
+          <div role="alert" className="space-y-1 rounded-control bg-coral-50 px-4 py-3 font-medium text-coral-600">
             {locked && <p className="font-medium">{t('expenses.lockedWarning')}</p>}
             {failureText ? <p>{failureText}</p> : !locked && <p>{t('expenses.saveError')}</p>}
           </div>
@@ -224,7 +224,7 @@ export function ExpenseFormDialog({ expense, onSaved, onClose }: Props) {
           <button
             type="button"
             onClick={unlock}
-            className="min-h-11 shrink-0 rounded-control border border-line text-ink-soft font-medium"
+            className="btn btn-secondary shrink-0"
           >
             {t('expenses.notInList')}
           </button>
@@ -233,7 +233,7 @@ export function ExpenseFormDialog({ expense, onSaved, onClose }: Props) {
         <button
           type="submit"
           disabled={pending}
-          className="min-h-12 shrink-0 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
+          className="btn btn-primary btn-lg shrink-0"
         >
           {t(pending ? 'customers.saving' : 'customers.save')}
         </button>

@@ -65,7 +65,7 @@ export function TransferDetailsPage() {
         <button
           type="button"
           onClick={() => navigate('/transfers')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary"
         >
           {t('orders.backToList')}
         </button>
@@ -78,7 +78,7 @@ export function TransferDetailsPage() {
               {notFound ? t('transfers.notFound') : ((isAr ? body?.messageAr : body?.message) ?? t('orders.loadError'))}
             </p>
             {!notFound && (
-              <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
                 {t('server.retry')}
               </button>
             )}
@@ -87,7 +87,7 @@ export function TransferDetailsPage() {
           <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
         ) : (
           <>
-            <dl className="space-y-1 rounded-card bg-surface p-4 text-sm">
+            <dl className="space-y-1 card p-4 text-sm">
               <Row label={t('transfers.transferNumber')}><bdi dir="ltr">{transfer.transferNumber}</bdi></Row>
               <Row label={t('transfers.direction')}>
                 {transfer.direction ? t(`transfers.directions.${transfer.direction}`) : '—'}
@@ -104,7 +104,7 @@ export function TransferDetailsPage() {
               <Row label={t('transfers.notes')}>{transfer.notes || '—'}</Row>
             </dl>
 
-            <ul className="divide-y divide-line rounded-card bg-surface px-4 text-sm">
+            <ul className="divide-y divide-line card px-4 text-sm">
               {transfer.items.map((item) => {
                 const attributes = attributesOf(item)
                 // Both names are shown, the screen language first

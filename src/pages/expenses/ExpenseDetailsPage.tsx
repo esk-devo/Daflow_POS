@@ -67,14 +67,14 @@ export function ExpenseDetailsPage() {
             <button
               type="button"
               onClick={() => setDialog('edit')}
-              className="min-h-11 px-4 rounded-control bg-primary text-on-primary font-medium"
+              className="btn btn-primary"
             >
               {t('customers.edit')}
             </button>
             <button
               type="button"
               onClick={() => setDialog('delete')}
-              className="min-h-11 px-4 rounded-control border border-line text-coral-600 font-medium"
+              className="btn btn-secondary text-coral-600"
             >
               {t('customers.delete')}
             </button>
@@ -83,7 +83,7 @@ export function ExpenseDetailsPage() {
         <button
           type="button"
           onClick={() => navigate('/expenses')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary"
         >
           {t('orders.backToList')}
         </button>
@@ -96,7 +96,7 @@ export function ExpenseDetailsPage() {
               {notFound ? t('expenses.notFound') : ((isAr ? body?.messageAr : body?.message) ?? t('orders.loadError'))}
             </p>
             {!notFound && (
-              <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
                 {t('server.retry')}
               </button>
             )}
@@ -104,7 +104,7 @@ export function ExpenseDetailsPage() {
         ) : !expense ? (
           <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
         ) : (
-          <dl className="space-y-1 rounded-card bg-surface p-4 text-sm">
+          <dl className="space-y-1 card p-4 text-sm">
             <Row label={t('expenses.title')}><bdi>{expense.title}</bdi></Row>
             <Row label={t('expenses.titleAr')}>{expense.titleAr ? <bdi>{expense.titleAr}</bdi> : '—'}</Row>
             <Row label={t('expenses.category')}>{expense.category ? nameOf(expense.category) : '—'}</Row>

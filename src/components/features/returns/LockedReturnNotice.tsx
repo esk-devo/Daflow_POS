@@ -35,14 +35,14 @@ export function LockedReturnNotice({ orderId, onCleared, otherSale, here, cannot
   }
 
   return (
-    <div role="alert" className="space-y-3 rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
+    <div role="alert" className="space-y-3 rounded-control bg-coral-50 px-4 py-3 text-sm font-medium text-coral-600">
       <p>{t(otherSale ? 'returns.otherLocked' : 'returns.lockedWarning')}</p>
       {cannotLoad && <p className="font-medium">{t('returns.cannotLoad')}</p>}
       {!here && (
         <button
           type="button"
           onClick={() => navigate(`/returns/new/${orderId}`)}
-          className="w-full min-h-11 rounded-control bg-primary text-on-primary font-medium"
+          className="btn btn-primary w-full"
         >
           {t('returns.openLocked')}
         </button>
@@ -51,7 +51,7 @@ export function LockedReturnNotice({ orderId, onCleared, otherSale, here, cannot
         <button
           type="button"
           onClick={() => setAsking(true)}
-          className="w-full min-h-11 rounded-control border border-line bg-surface text-ink-soft font-medium"
+          className="btn btn-secondary w-full"
         >
           {t('returns.notInList')}
         </button>
@@ -65,13 +65,13 @@ export function LockedReturnNotice({ orderId, onCleared, otherSale, here, cannot
               autoComplete="off"
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
-              className="w-full h-11 px-3 rounded-control border border-line bg-surface text-ink focus-visible:border-primary"
+              className="field"
             />
           </label>
           <button
             type="submit"
             disabled={!confirmed}
-            className="w-full min-h-11 rounded-control border border-line bg-surface font-medium disabled:opacity-40"
+            className="btn btn-secondary w-full"
           >
             {t('returns.clearLock')}
           </button>

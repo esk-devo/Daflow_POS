@@ -53,13 +53,13 @@ export function CustomerPickerDialog({ selectedId, onPick, onClose }: Props) {
   }, [search])
 
   const optionClass = (selected: boolean) =>
-    `flex min-h-12 w-full flex-col justify-center rounded-control border px-3 py-2 text-start ${
+    `flex min-h-12 w-full flex-col justify-center rounded-control border px-3 py-2 text-start transition-colors ${
       selected ? 'border-primary bg-primary-soft' : 'border-line'
     }`
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
+      className="dialog-overlay"
       onClick={(e) => {
         // Only a click on the overlay itself closes the dialog
         if (e.target === e.currentTarget) onClose()
@@ -71,7 +71,7 @@ export function CustomerPickerDialog({ selectedId, onPick, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="customer-picker-title"
-        className="flex max-h-[80vh] w-full max-w-sm flex-col gap-4 rounded-shell bg-surface p-6 shadow-pop outline-none"
+        className="dialog-panel flex max-w-sm flex-col gap-4"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="customer-picker-title" className="text-start text-xl font-display font-bold text-ink">
@@ -81,7 +81,7 @@ export function CustomerPickerDialog({ selectedId, onPick, onClose }: Props) {
             type="button"
             onClick={onClose}
             aria-label={t('returns.close')}
-            className="size-11 shrink-0 rounded-control border border-line text-xl text-ink-soft"
+            className="btn-icon"
           >
             ×
           </button>
@@ -94,7 +94,7 @@ export function CustomerPickerDialog({ selectedId, onPick, onClose }: Props) {
           onChange={(e) => setSearch(e.target.value)}
           aria-label={t('customers.search')}
           placeholder={t('customers.search')}
-          className="h-11 w-full shrink-0 rounded-control border border-line bg-surface px-3 text-sm text-ink focus-visible:border-primary"
+          className="field shrink-0"
         />
 
         <div className="min-h-0 space-y-2 overflow-y-auto">

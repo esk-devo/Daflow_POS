@@ -45,7 +45,7 @@ export function ReturnReceiptDialog({ returnId, onClose }: { returnId: string; o
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
+      className="dialog-overlay"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
@@ -54,7 +54,7 @@ export function ReturnReceiptDialog({ returnId, onClose }: { returnId: string; o
         role="dialog"
         aria-modal="true"
         aria-label={t('returns.receipt')}
-        className="flex max-h-[90vh] w-full max-w-sm flex-col gap-3 rounded-shell bg-surface p-6 shadow-pop outline-none"
+        className="dialog-panel flex max-w-sm flex-col gap-3"
       >
         <div className="min-h-0 overflow-y-auto">
           {error ? (
@@ -62,7 +62,7 @@ export function ReturnReceiptDialog({ returnId, onClose }: { returnId: string; o
               <p role="alert" className="text-coral-600">
                 {(isAr ? body?.messageAr : body?.message) ?? t('orders.receiptError')}
               </p>
-              <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
                 {t('server.retry')}
               </button>
             </div>
@@ -77,12 +77,12 @@ export function ReturnReceiptDialog({ returnId, onClose }: { returnId: string; o
           <button
             type="button"
             onClick={() => window.print()}
-            className="min-h-12 shrink-0 rounded-control bg-primary text-on-primary font-medium"
+            className="btn btn-primary btn-lg shrink-0"
           >
             {t('orders.printReceipt')}
           </button>
         )}
-        <button type="button" onClick={onClose} className="min-h-12 shrink-0 rounded-control border border-line text-ink-soft font-medium">
+        <button type="button" onClick={onClose} className="btn btn-secondary btn-lg shrink-0">
           {t('returns.close')}
         </button>
       </div>

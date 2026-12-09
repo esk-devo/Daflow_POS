@@ -1,7 +1,9 @@
 import { useState, type FormEvent, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { apiClient } from '../../../utils/apiClient'
 import type { PosProduct } from '../../../types'
+import { isCoarsePointer } from '../../../utils/pointer'
 
 interface Props {
   inputRef: RefObject<HTMLInputElement | null>
@@ -14,6 +16,14 @@ interface Props {
 export function ScanInput({ inputRef, onFound, onPendingChange }: Props) {
   const { t, i18n } = useTranslation()
   const [error, setError] = useState<string | null>(null)
+  // Set by the "Type code" button: lets the on-screen keyboard open for one edit
+  const [manual, setManual] = useState(false)
+  const coarse = isCoarsePointer()
+
+  function typeCode() {
+    flushSync(() => setManual(true))
+    inputRef.current?.focus()
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -42,8 +52,9 @@ export function ScanInput({ inputRef, onFound, onPendingChange }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-72 max-w-full space-y-1">
-      <div className="relative">
+    <form onSubmit={handleSubmit} className="w-full space-y-1 md:w-72 md:max-w-full">
+      <div className="flex gap-2">
+      <div className="relative min-w-0 flex-1">
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
@@ -51,7 +62,7 @@ export function ScanInput({ inputRef, onFound, onPendingChange }: Props) {
           stroke="currentColor"
           strokeWidth={2}
           strokeLinecap="round"
-          className="pointer-events-none absolute start-3 top-3 size-4 text-muted"
+          className="pointer-events-none absolute start-3 top-3.5 size-4 text-muted"
         >
           <path d="M4 5v14M8 5v14M11 5v14M15 5v14M20 5v14" />
         </svg>
@@ -61,16 +72,24 @@ export function ScanInput({ inputRef, onFound, onPendingChange }: Props) {
           id="scanCode"
           type="text"
           dir="ltr"
-          autoFocus
+          autoFocus={!coarse}
+          // A hardware scanner still types here; the keyboard stays closed until asked for
+          inputMode={manual ? undefined : 'none'}
+          onBlur={() => setManual(false)}
           autoComplete="off"
           spellCheck={false}
           aria-label={t('scan.label')}
           placeholder={t('scan.label')}
-          className="w-full h-10 px-9 rounded-control border border-line bg-surface text-sm text-ink rtl:text-right focus-visible:border-primary"
+          className="field px-9 rtl:text-right"
         />
       </div>
+        {/* Only useful where there is no physical keyboard */}
+        <button type="button" onClick={typeCode} className="btn btn-secondary hidden shrink-0 whitespace-nowrap px-3 pointer-coarse:inline-flex">
+          {t('scan.typeCode')}
+        </button>
+      </div>
       {error && (
-        <p role="alert" className="text-sm text-coral-600">
+        <p role="alert" className="text-sm font-medium text-coral-600">
           {error}
         </p>
       )}

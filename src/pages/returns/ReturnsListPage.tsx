@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { ReturnReceiptDialog } from '../../components/features/returns/ReturnReceiptDialog'
 import { ReturnsTabs } from '../../components/features/returns/ReturnsTabs'
 import { OrdersHeader } from '../../components/layout/OrdersHeader'
+import { Spinner } from '../../components/ui/Spinner'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { apiClient } from '../../utils/apiClient'
 import { cairoInstant, formatDateTime, formatMoney } from '../../utils/orderFormat'
 import type { Pagination, PosCurrency, ReturnRow } from '../../types'
@@ -11,8 +13,7 @@ import type { Pagination, PosCurrency, ReturnRow } from '../../types'
 const emptyFilters = { from: '', to: '', search: '', page: 1 }
 type Filters = typeof emptyFilters
 
-const inputClass =
-  'w-full h-10 px-3 rounded-control border border-line bg-surface text-sm text-ink focus-visible:border-primary'
+const inputClass = 'field'
 
 export function ReturnsListPage() {
   const { t, i18n } = useTranslation()
@@ -104,23 +105,23 @@ export function ReturnsListPage() {
         <button
           type="button"
           onClick={() => navigate('/shift/open')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary"
         >
           {t('orders.backToSell')}
         </button>
       </OrdersHeader>
 
-      <div className="space-y-3 p-3">
+      <div className="space-y-3 p-3 md:p-4">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-          <label className="block space-y-1 text-xs text-ink-soft">
+          <label className="block space-y-1 text-sm text-ink-soft">
             <span className="block">{t('orders.from')}</span>
             <input type="date" value={filters.from} onChange={(e) => setFilter({ from: e.target.value })} className={inputClass} />
           </label>
-          <label className="block space-y-1 text-xs text-ink-soft">
+          <label className="block space-y-1 text-sm text-ink-soft">
             <span className="block">{t('orders.to')}</span>
             <input type="date" value={filters.to} onChange={(e) => setFilter({ to: e.target.value })} className={inputClass} />
           </label>
-          <label className="col-span-2 block space-y-1 text-xs text-ink-soft md:col-span-1">
+          <label className="col-span-2 block space-y-1 text-sm text-ink-soft md:col-span-1">
             <span className="block">{t('returns.search')}</span>
             <input type="text" maxLength={60} value={filters.search} onChange={(e) => setFilter({ search: e.target.value })} className={inputClass} />
           </label>
@@ -136,19 +137,24 @@ export function ReturnsListPage() {
         )}
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
-        ) : error ? (
-          <div className="flex flex-col items-center gap-4 py-16">
-            <p role="alert" className="text-coral-600">{error}</p>
-            <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
-              {t('server.retry')}
-            </button>
+          <div className="py-16">
+            <Spinner label={t('orders.loading')} />
           </div>
+        ) : error ? (
+          <EmptyState
+            tone="error"
+            title={error}
+            action={
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
+                {t('server.retry')}
+              </button>
+            }
+          />
         ) : returns.length === 0 ? (
-          <p className="py-16 text-center text-muted">{t('returns.empty')}</p>
+          <EmptyState title={t('returns.empty')} />
         ) : (
-          <div className="overflow-x-auto rounded-card bg-surface">
-            <table className="w-full whitespace-nowrap text-sm text-ink">
+          <div className="overflow-x-auto card max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+            <table className="data-table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   {columns.map((c) => (
@@ -156,23 +162,23 @@ export function ReturnsListPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="md:divide-y md:divide-line">
                 {returns.map((r) => (
                   <tr key={r._id} onClick={() => setOpenId(r._id)} className="cursor-pointer hover:bg-surface-3">
-                    <td className="p-3">
+                    <td data-label={t(columns[0])}>
                       {/* For the keyboard; the click reaches the row */}
                       <button type="button" className="font-medium text-primary">
                         <bdi dir="ltr">{r.returnNumber}</bdi>
                       </button>
                     </td>
-                    <td className="p-3"><bdi dir="ltr">{r.orderNumber}</bdi></td>
-                    <td className="p-3"><bdi>{formatDateTime(r.createdAt, isAr)}</bdi></td>
-                    <td className="p-3">{t(`returns.reasons.${r.reason}`, r.reason)}</td>
+                    <td data-label={t(columns[1])}><bdi dir="ltr">{r.orderNumber}</bdi></td>
+                    <td data-label={t(columns[2])}><bdi>{formatDateTime(r.createdAt, isAr)}</bdi></td>
+                    <td data-label={t(columns[3])}>{t(`returns.reasons.${r.reason}`, r.reason)}</td>
                     {/* The list carries no currency */}
-                    <td className="p-3">{r.amount.toFixed(2)}</td>
-                    <td className="p-3">{r.itemsCount}</td>
-                    <td className="p-3">{r.cashier ? nameOf(r.cashier) : '—'}</td>
-                    <td className="p-3">{r.refunds.map(nameOf).join(isAr ? '، ' : ', ')}</td>
+                    <td data-label={t(columns[4])}>{r.amount.toFixed(2)}</td>
+                    <td data-label={t(columns[5])}>{r.itemsCount}</td>
+                    <td data-label={t(columns[6])}>{r.cashier ? nameOf(r.cashier) : '—'}</td>
+                    <td data-label={t(columns[7])}>{r.refunds.map(nameOf).join(isAr ? '، ' : ', ')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -186,7 +192,7 @@ export function ReturnsListPage() {
               type="button"
               disabled={loading || pagination.page <= 1}
               onClick={() => setFilters((prev) => ({ ...prev, page: pagination.page - 1 }))}
-              className="min-h-11 px-4 rounded-control border border-line disabled:opacity-40"
+              className="btn btn-secondary"
             >
               {t('orders.previous')}
             </button>
@@ -195,7 +201,7 @@ export function ReturnsListPage() {
               type="button"
               disabled={loading || pagination.page >= pagination.pages}
               onClick={() => setFilters((prev) => ({ ...prev, page: pagination.page + 1 }))}
-              className="min-h-11 px-4 rounded-control border border-line disabled:opacity-40"
+              className="btn btn-secondary"
             >
               {t('orders.next')}
             </button>

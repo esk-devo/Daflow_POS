@@ -2,7 +2,7 @@ import { NavLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-11 items-center px-4 rounded-control font-medium ${
+  `btn ${
     isActive ? 'bg-primary-soft text-primary-ink' : 'border border-line text-ink-soft'
   }`
 

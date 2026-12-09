@@ -57,14 +57,14 @@ export function TransferProductPicker({ disabled, onAdd }: Props) {
           aria-label={t('search.label')}
           placeholder={t('search.label')}
           autoComplete="off"
-          className="w-full h-11 px-3 rounded-control border border-line bg-surface text-sm text-ink focus-visible:border-primary"
+          className="field"
         />
         {loading ? (
           <p className="py-16 text-center text-sm text-muted">{t('orders.loading')}</p>
         ) : error ? (
           <div className="flex flex-col items-center gap-4 py-16">
             <p role="alert" className="text-coral-600">{t('orders.loadError')}</p>
-            <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
+            <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
               {t('server.retry')}
             </button>
           </div>

@@ -10,4 +10,10 @@ i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
+// The page is served as rtl; a saved English choice flips it before the first render
+if (i18n.language !== 'ar') {
+  document.documentElement.lang = i18n.language
+  document.documentElement.dir = 'ltr'
+}
+
 export default i18n

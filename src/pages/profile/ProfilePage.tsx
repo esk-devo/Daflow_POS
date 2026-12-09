@@ -13,10 +13,10 @@ interface ApiErrorShape {
 
 type PasswordField = 'currentPassword' | 'newPassword'
 
-const cardClass = 'space-y-4 rounded-card bg-surface p-4 text-sm'
+const cardClass = 'space-y-4 card p-4 text-sm'
 const inputClass =
-  'w-full h-12 px-4 rounded-control border border-line bg-surface text-ink focus-visible:border-primary'
-const submitClass = 'min-h-12 px-6 rounded-control bg-primary text-on-primary font-medium disabled:opacity-60'
+  'field h-12 px-4'
+const submitClass = 'btn btn-primary btn-lg px-6'
 const errorClass = 'rounded-control bg-coral-50 px-4 py-3 text-coral-600'
 const noteClass = 'rounded-control bg-primary-soft px-4 py-3 text-primary-ink'
 
@@ -129,7 +129,7 @@ export function ProfilePage() {
         <button
           type="button"
           onClick={() => navigate('/shift/open')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary"
         >
           {t('orders.backToSell')}
         </button>
@@ -141,13 +141,13 @@ export function ProfilePage() {
         ) : error ? (
           <div className="flex flex-col items-center gap-4 py-16">
             <p role="alert" className="text-coral-600">{error}</p>
-            <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
+            <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
               {t('server.retry')}
             </button>
           </div>
         ) : profile && (
           <>
-            <dl className="space-y-2 rounded-card bg-surface p-4 text-sm">
+            <dl className="space-y-2 card p-4 text-sm">
               <Row label={t('profile.name')}><bdi>{profile.name}</bdi></Row>
               <Row label={t('profile.nameAr')}><bdi>{profile.nameAr || '—'}</bdi></Row>
               <Row label={t('profile.email')}><bdi dir="ltr">{profile.email}</bdi></Row>

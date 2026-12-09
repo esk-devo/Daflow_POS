@@ -54,14 +54,14 @@ export function ExpenseDeleteDialog({ expense, onDeleted, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4">
+    <div className="dialog-overlay">
       <div
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="expense-delete-title"
-        className="w-full max-w-sm space-y-4 rounded-shell bg-surface p-6 shadow-pop outline-none"
+        className="dialog-panel max-w-sm space-y-4 overflow-y-auto"
       >
         <h2 id="expense-delete-title" className="text-xl font-display font-bold text-ink">
           {t('expenses.deleteTitle')}
@@ -72,7 +72,7 @@ export function ExpenseDeleteDialog({ expense, onDeleted, onClose }: Props) {
         </p>
         <p className="text-sm text-ink">{t('expenses.deleteText')}</p>
         {failure && (
-          <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
+          <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm font-medium text-coral-600">
             {(isAr ? failure.messageAr : failure.message) ?? t('customers.deleteError')}
           </p>
         )}
@@ -80,7 +80,7 @@ export function ExpenseDeleteDialog({ expense, onDeleted, onClose }: Props) {
           type="button"
           onClick={remove}
           disabled={pending}
-          className="w-full min-h-12 rounded-control border border-line text-coral-600 font-medium disabled:opacity-40"
+          className="btn btn-secondary btn-lg w-full text-coral-600"
         >
           {t('customers.delete')}
         </button>
@@ -88,7 +88,7 @@ export function ExpenseDeleteDialog({ expense, onDeleted, onClose }: Props) {
           type="button"
           onClick={close}
           disabled={pending}
-          className="w-full min-h-12 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
+          className="btn btn-primary btn-lg w-full"
         >
           {t('customers.cancel')}
         </button>

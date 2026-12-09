@@ -24,14 +24,14 @@ export function ReturnSuccessDialog({ result, onDone }: { result: ReturnResult; 
   }, [onDone])
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4">
+    <div className="dialog-overlay">
       <div
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="return-done-title"
-        className="w-full max-w-sm space-y-4 rounded-shell bg-surface p-6 text-center shadow-pop outline-none"
+        className="dialog-panel max-w-sm space-y-4 overflow-y-auto text-center"
       >
         <h2 id="return-done-title" className="text-xl font-display font-bold text-ink">
           {t('returns.done')}
@@ -46,14 +46,14 @@ export function ReturnSuccessDialog({ result, onDone }: { result: ReturnResult; 
         <button
           type="button"
           onClick={() => window.print()}
-          className="w-full min-h-12 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary btn-lg w-full"
         >
           {t('orders.printReceipt')}
         </button>
         <button
           type="button"
           onClick={onDone}
-          className="w-full min-h-12 rounded-control bg-primary text-on-primary font-medium"
+          className="btn btn-primary btn-lg w-full"
         >
           {t('returns.finish')}
         </button>

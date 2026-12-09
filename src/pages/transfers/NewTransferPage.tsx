@@ -22,7 +22,7 @@ type ApiError = { response?: { status?: number; data?: Body } }
 const TIMEOUT_MS = 30_000
 
 const inputClass =
-  'w-full h-11 px-3 rounded-control border border-line bg-surface text-ink focus-visible:border-primary'
+  'field'
 
 const emptyDraft = (userId: string): TransferDraft => ({
   userId,
@@ -181,7 +181,7 @@ export function NewTransferPage() {
           type="button"
           disabled={pending}
           onClick={() => navigate('/transfers')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium disabled:opacity-40"
+          className="btn btn-secondary"
         >
           {t('orders.backToList')}
         </button>
@@ -192,7 +192,7 @@ export function NewTransferPage() {
         <TransferProductPicker key={round} disabled={readOnly} onAdd={addItem} />
 
         <form onSubmit={handleSubmit} className="min-w-0 space-y-3 text-sm">
-          <fieldset disabled={readOnly} className="min-w-0 space-y-3 rounded-card bg-surface p-4">
+          <fieldset disabled={readOnly} className="min-w-0 space-y-3 card p-4">
             <label className="block space-y-1 text-ink-soft">
               <span className="block">{t('transfers.destination')}</span>
               <select
@@ -212,7 +212,7 @@ export function NewTransferPage() {
             {warehousesError && (
               <div className="flex items-center justify-between gap-3">
                 <p role="alert" className="text-coral-600">{t('orders.loadError')}</p>
-                <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
+                <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
                   {t('server.retry')}
                 </button>
               </div>
@@ -249,13 +249,13 @@ export function NewTransferPage() {
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') e.preventDefault()
                       }}
-                      className="h-11 w-24 shrink-0 rounded-control border border-line bg-surface px-3 text-ink focus-visible:border-primary"
+                      className="field w-24 shrink-0"
                     />
                     <button
                       type="button"
                       onClick={() => change({ items: draft.items.filter((i) => i.id !== item.id) })}
                       aria-label={`${t('transfers.removeItem')}: ${nameOf(item)}`}
-                      className="size-11 shrink-0 rounded-control text-xl text-coral-600 disabled:opacity-40"
+                      className="btn-icon border-0 text-coral-600"
                     >
                       ×
                     </button>
@@ -271,13 +271,13 @@ export function NewTransferPage() {
                 maxLength={500}
                 value={draft.notes}
                 onChange={(e) => change({ notes: e.target.value })}
-                className="w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:border-primary"
+                className="field h-auto py-2"
               />
             </label>
           </fieldset>
 
           {(failure || locked) && !pending && !result && (
-            <div role="alert" className="space-y-1 rounded-control bg-coral-50 px-4 py-3 text-coral-600">
+            <div role="alert" className="space-y-1 rounded-control bg-coral-50 px-4 py-3 font-medium text-coral-600">
               {locked && <p className="font-medium">{t('transfers.lockedWarning')}</p>}
               {failureText ? <p>{failureText}</p> : !locked && <p>{t('transfers.sendError')}</p>}
             </div>
@@ -287,7 +287,7 @@ export function NewTransferPage() {
             <button
               type="button"
               onClick={unlock}
-              className="w-full min-h-11 rounded-control border border-line text-ink-soft font-medium"
+              className="btn btn-secondary w-full"
             >
               {t('transfers.notInList')}
             </button>
@@ -296,7 +296,7 @@ export function NewTransferPage() {
           <button
             type="submit"
             disabled={!canSend}
-            className="w-full min-h-12 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
+            className="btn btn-primary btn-lg w-full"
           >
             {t(pending ? 'transfers.sending' : 'transfers.send')}
           </button>

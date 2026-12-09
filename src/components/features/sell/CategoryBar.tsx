@@ -8,7 +8,7 @@ interface Props {
 }
 
 export function CategoryBar({ categories, selected, onSelect }: Props) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const isEn = i18n.language === 'en'
 
   const categoryButton = (id: string | undefined, label: string) => (
@@ -17,8 +17,8 @@ export function CategoryBar({ categories, selected, onSelect }: Props) {
       type="button"
       onClick={() => onSelect(id)}
       aria-pressed={selected === id}
-      className={`rounded-control text-sm px-3 py-1.5 shrink-0 whitespace-nowrap ${
-        selected === id ? 'bg-primary text-on-primary' : 'bg-surface text-ink border border-line'
+      className={`btn shrink-0 whitespace-nowrap ${
+        selected === id ? 'btn-primary' : 'btn-secondary text-ink'
       }`}
     >
       {label}
@@ -26,9 +26,14 @@ export function CategoryBar({ categories, selected, onSelect }: Props) {
   )
 
   return (
-    <div className="flex gap-2 overflow-x-auto px-3 py-2 border-b border-line shrink-0 scrollbar-none">
-      {categoryButton(undefined, isEn ? 'All' : 'الكل')}
-      {categories.map((c) => categoryButton(c._id, isEn ? c.name : c.nameAr))}
-    </div>
+    <section aria-labelledby="categories-label" className="shrink-0 px-3 pb-3 pt-3">
+      <h2 id="categories-label" className="mb-1.5 text-start text-xs font-semibold text-muted">
+        {t('sell.categories')}
+      </h2>
+      <div className="flex scroll-px-3 gap-2 overflow-x-auto scrollbar-none">
+        {categoryButton(undefined, isEn ? 'All' : 'الكل')}
+        {categories.map((c) => categoryButton(c._id, isEn ? c.name : c.nameAr))}
+      </div>
+    </section>
   )
 }

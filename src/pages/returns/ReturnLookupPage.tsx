@@ -14,8 +14,8 @@ type ApiError = { response?: { status?: number; data?: { message?: string; messa
 type Problem = NonNullable<ApiError['response']> | 'no-answer' | { blocked: NonNullable<ReturnLookup['blocked']> } | { lockedOrderId: string }
 
 const inputClass =
-  'w-full h-11 px-3 rounded-control border border-line bg-surface text-ink focus-visible:border-primary'
-const submitClass = 'w-full min-h-11 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40'
+  'field'
+const submitClass = 'btn btn-primary w-full disabled:opacity-40'
 
 export function ReturnLookupPage() {
   const { t, i18n } = useTranslation()
@@ -92,7 +92,7 @@ export function ReturnLookupPage() {
         <button
           type="button"
           onClick={() => navigate('/shift/open')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary"
         >
           {t('orders.backToSell')}
         </button>
@@ -103,7 +103,7 @@ export function ReturnLookupPage() {
           (typeof problem === 'object' && 'lockedOrderId' in problem ? (
             <LockedReturnNotice orderId={problem.lockedOrderId} otherSale onCleared={() => setProblem(null)} />
           ) : (
-            <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm text-coral-600">
+            <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm font-medium text-coral-600">
               {problemText(problem)}
             </p>
           ))}
@@ -117,7 +117,7 @@ export function ReturnLookupPage() {
           />
         )}
 
-        <form onSubmit={byInvoice} className="space-y-3 rounded-card bg-surface p-4 text-sm text-ink-soft">
+        <form onSubmit={byInvoice} className="space-y-3 card p-4 text-sm text-ink-soft">
           <label className="block space-y-1">
             <span className="block">{t('orders.invoice')}</span>
             <input type="number" min={1} step={1} required value={invoice} onChange={(e) => setInvoice(e.target.value)} className={inputClass} />
@@ -133,7 +133,7 @@ export function ReturnLookupPage() {
 
         <p className="text-center text-sm text-muted">{t('returns.or')}</p>
 
-        <form onSubmit={byOrderNumber} className="space-y-3 rounded-card bg-surface p-4 text-sm text-ink-soft">
+        <form onSubmit={byOrderNumber} className="space-y-3 card p-4 text-sm text-ink-soft">
           <label className="block space-y-1">
             <span className="block">{t('orders.orderNumber')}</span>
             <input type="text" dir="ltr" required minLength={3} maxLength={40} value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} className={inputClass} />

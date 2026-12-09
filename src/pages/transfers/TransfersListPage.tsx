@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { OrdersHeader } from '../../components/layout/OrdersHeader'
+import { Spinner } from '../../components/ui/Spinner'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { useAuth } from '../../context/AuthContext'
 import { apiClient } from '../../utils/apiClient'
 import { cairoInstant, formatDateTime } from '../../utils/orderFormat'
@@ -12,8 +14,7 @@ type Direction = 'all' | 'in' | 'out'
 const PAGE_SIZE = 30
 const columns = ['transferNumber', 'direction', 'otherSide', 'units', 'lines', 'status', 'createdAt', 'createdBy']
 
-const inputClass =
-  'w-full h-10 px-3 rounded-control border border-line bg-surface text-sm text-ink focus-visible:border-primary'
+const inputClass = 'field'
 
 export function TransfersListPage() {
   const { t, i18n } = useTranslation()
@@ -77,7 +78,7 @@ export function TransfersListPage() {
           <button
             type="button"
             onClick={() => navigate('/transfers/new')}
-            className="min-h-11 px-4 rounded-control bg-primary text-on-primary font-medium"
+            className="btn btn-primary"
           >
             {t('transfers.new')}
           </button>
@@ -86,13 +87,13 @@ export function TransfersListPage() {
         <button
           type="button"
           onClick={() => navigate('/shift/open')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary"
         >
           {t('orders.backToSell')}
         </button>
       </OrdersHeader>
 
-      <div className="space-y-3 p-3">
+      <div className="space-y-3 p-3 md:p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div role="group" aria-label={t('transfers.direction')} className="flex gap-2">
             {(['all', 'in', 'out'] as const).map((direction) => (
@@ -101,7 +102,7 @@ export function TransfersListPage() {
                 type="button"
                 aria-pressed={filters.direction === direction}
                 onClick={() => setFilters((prev) => ({ ...prev, direction, page: 1 }))}
-                className={`min-h-11 px-4 rounded-control font-medium ${
+                className={`btn ${
                   filters.direction === direction ? 'bg-primary-soft text-primary-ink' : 'border border-line text-ink-soft'
                 }`}
               >
@@ -110,7 +111,7 @@ export function TransfersListPage() {
             ))}
           </div>
           {(['from', 'to'] as const).map((key) => (
-            <label key={key} className="block space-y-1 text-xs text-ink-soft">
+            <label key={key} className="block space-y-1 text-sm text-ink-soft">
               <span className="block">{t(`orders.${key}`)}</span>
               <input
                 type="date"
@@ -123,19 +124,24 @@ export function TransfersListPage() {
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
-        ) : error ? (
-          <div className="flex flex-col items-center gap-4 py-16">
-            <p role="alert" className="text-coral-600">{error}</p>
-            <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
-              {t('server.retry')}
-            </button>
+          <div className="py-16">
+            <Spinner label={t('orders.loading')} />
           </div>
+        ) : error ? (
+          <EmptyState
+            tone="error"
+            title={error}
+            action={
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
+                {t('server.retry')}
+              </button>
+            }
+          />
         ) : transfers.length === 0 ? (
-          <p className="py-16 text-center text-muted">{t('transfers.empty')}</p>
+          <EmptyState title={t('transfers.empty')} />
         ) : (
-          <div className="overflow-x-auto rounded-card bg-surface">
-            <table className="w-full whitespace-nowrap text-sm text-ink">
+          <div className="overflow-x-auto card max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+            <table className="data-table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   {columns.map((c) => (
@@ -143,25 +149,25 @@ export function TransfersListPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="md:divide-y md:divide-line">
                 {transfers.map((transfer) => (
                   <tr
                     key={transfer._id}
                     onClick={() => navigate(`/transfers/${transfer._id}`)}
                     className="cursor-pointer hover:bg-surface-3"
                   >
-                    <td className="p-3">
+                    <td data-label={t(`transfers.${columns[0]}`)}>
                       <Link to={`/transfers/${transfer._id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-primary">
                         <bdi dir="ltr">{transfer.transferNumber}</bdi>
                       </Link>
                     </td>
-                    <td className="p-3">{transfer.direction ? t(`transfers.directions.${transfer.direction}`) : '—'}</td>
-                    <td className="p-3">{otherSide(transfer)}</td>
-                    <td className="p-3">{transfer.units}</td>
-                    <td className="p-3">{transfer.lines}</td>
-                    <td className="p-3">{t(`transfers.statuses.${transfer.status}`, transfer.status)}</td>
-                    <td className="p-3"><bdi>{formatDateTime(transfer.createdAt, isAr)}</bdi></td>
-                    <td className="p-3">{transfer.createdBy ? nameOf(transfer.createdBy) : '—'}</td>
+                    <td data-label={t(`transfers.${columns[1]}`)}>{transfer.direction ? t(`transfers.directions.${transfer.direction}`) : '—'}</td>
+                    <td data-label={t(`transfers.${columns[2]}`)}>{otherSide(transfer)}</td>
+                    <td data-label={t(`transfers.${columns[3]}`)}>{transfer.units}</td>
+                    <td data-label={t(`transfers.${columns[4]}`)}>{transfer.lines}</td>
+                    <td data-label={t(`transfers.${columns[5]}`)}>{t(`transfers.statuses.${transfer.status}`, transfer.status)}</td>
+                    <td data-label={t(`transfers.${columns[6]}`)}><bdi>{formatDateTime(transfer.createdAt, isAr)}</bdi></td>
+                    <td data-label={t(`transfers.${columns[7]}`)}>{transfer.createdBy ? nameOf(transfer.createdBy) : '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -175,7 +181,7 @@ export function TransfersListPage() {
               type="button"
               disabled={loading || pagination.page <= 1}
               onClick={() => setFilters((prev) => ({ ...prev, page: pagination.page - 1 }))}
-              className="min-h-11 px-4 rounded-control border border-line disabled:opacity-40"
+              className="btn btn-secondary"
             >
               {t('orders.previous')}
             </button>
@@ -184,7 +190,7 @@ export function TransfersListPage() {
               type="button"
               disabled={loading || pagination.page >= pagination.pages}
               onClick={() => setFilters((prev) => ({ ...prev, page: pagination.page + 1 }))}
-              className="min-h-11 px-4 rounded-control border border-line disabled:opacity-40"
+              className="btn btn-secondary"
             >
               {t('orders.next')}
             </button>

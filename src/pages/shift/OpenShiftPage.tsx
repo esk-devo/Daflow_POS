@@ -85,7 +85,7 @@ export function OpenShiftPage() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas px-4 py-8">
+    <div className="min-h-screen bg-canvas px-3 py-4 sm:px-4 sm:py-8">
       <form onSubmit={handleSubmit} className="mx-auto w-full max-w-2xl space-y-6">
         {/* Header: cashier name and branch */}
         <header className="space-y-1">
@@ -95,62 +95,64 @@ export function OpenShiftPage() {
             {' · '}
             {(isAr ? session?.branch?.nameAr : session?.branch?.name) ?? ''}
           </p>
-          <button
-            type="button"
-            onClick={() => navigate('/orders')}
-            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
-          >
-            {t('orders.nav')}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/returns')}
-            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
-          >
-            {t('returns.nav')}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/expenses')}
-            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
-          >
-            {t('expenses.nav')}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/transfers')}
-            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
-          >
-            {t('transfers.nav')}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/customers')}
-            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
-          >
-            {t('customers.nav')}
-          </button>
-          {hasPermission(session, 'pos_reports:read') && (
+          <nav aria-label={t('sell.navLabel')} className="-mx-1 flex gap-2 overflow-x-auto px-1 py-2 scrollbar-none">
             <button
               type="button"
-              onClick={() => navigate('/reports')}
-              className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+              onClick={() => navigate('/orders')}
+              className="btn btn-secondary shrink-0 whitespace-nowrap px-3"
             >
-              {t('reports.nav')}
+              {t('orders.nav')}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => navigate('/profile')}
-            className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
-          >
-            {t('profile.nav')}
-          </button>
+            <button
+              type="button"
+              onClick={() => navigate('/returns')}
+              className="btn btn-secondary shrink-0 whitespace-nowrap px-3"
+            >
+              {t('returns.nav')}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/expenses')}
+              className="btn btn-secondary shrink-0 whitespace-nowrap px-3"
+            >
+              {t('expenses.nav')}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/transfers')}
+              className="btn btn-secondary shrink-0 whitespace-nowrap px-3"
+            >
+              {t('transfers.nav')}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/customers')}
+              className="btn btn-secondary shrink-0 whitespace-nowrap px-3"
+            >
+              {t('customers.nav')}
+            </button>
+            {hasPermission(session, 'pos_reports:read') && (
+              <button
+                type="button"
+                onClick={() => navigate('/reports')}
+                className="btn btn-secondary shrink-0 whitespace-nowrap px-3"
+              >
+                {t('reports.nav')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate('/profile')}
+              className="btn btn-secondary shrink-0 whitespace-nowrap px-3"
+            >
+              {t('profile.nav')}
+            </button>
+          </nav>
         </header>
 
         {/* Error message from the backend or the form validation */}
         {error && (
-          <div role="alert" className="rounded-control bg-coral-50 text-coral-600 text-sm px-4 py-3">
+          <div role="alert" className="rounded-control bg-coral-50 font-medium text-coral-600 text-sm px-4 py-3">
             {error}
           </div>
         )}
@@ -163,7 +165,7 @@ export function OpenShiftPage() {
               type="button"
               onClick={loadRegisters}
               disabled={loading}
-              className="min-h-11 px-4 rounded-control text-primary-ink font-medium disabled:opacity-60"
+              className="btn text-primary-ink"
             >
               {t('shift.refresh')}
             </button>
@@ -213,7 +215,7 @@ export function OpenShiftPage() {
               inputMode="decimal"
               value={openingCash}
               onChange={(e) => setOpeningCash(e.target.value)}
-              className="w-full h-12 px-4 rounded-control border border-line bg-surface text-ink focus-visible:border-primary"
+              className="field h-12 px-4"
             />
             <p className="text-xs text-muted">{t('shift.openingCashHelp')}</p>
           </div>
@@ -227,7 +229,7 @@ export function OpenShiftPage() {
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full h-12 px-4 rounded-control border border-line bg-surface text-ink focus-visible:border-primary"
+              className="field h-12 px-4"
             />
           </div>
         </section>
@@ -236,7 +238,7 @@ export function OpenShiftPage() {
         <button
           type="submit"
           disabled={!selected || submitting}
-          className="w-full min-h-12 rounded-control bg-primary text-on-primary font-medium disabled:opacity-50"
+          className="btn btn-primary btn-lg w-full"
         >
           {submitting ? t('shift.opening') : t('shift.open')}
         </button>

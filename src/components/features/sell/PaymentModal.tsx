@@ -33,8 +33,7 @@ const SALE_TIMEOUT_MS = 30_000
 const toPiastres = (value: string | number) => Math.round(Number(value) * 100) || 0
 const money = (piastres: number) => (piastres / 100).toFixed(2)
 
-const inputClass =
-  'w-full h-11 px-3 rounded-control border border-line bg-surface text-ink focus-visible:border-primary'
+const inputClass = 'field'
 
 // Moves focus into the dialog on open and handles Escape
 function useDialog(focusRef: RefObject<HTMLButtonElement | null>, onEscape: () => void) {
@@ -175,15 +174,15 @@ export function PaymentModal({ paymentMethods, onSuccess, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4">
+    <div className="dialog-overlay">
       <form
         onSubmit={handleSubmit}
         role="dialog"
         aria-modal="true"
         aria-labelledby="payment-title"
-        className="flex max-h-[90vh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-shell bg-surface p-6 shadow-pop"
+        className="dialog-panel flex max-w-md flex-col overflow-hidden p-0"
       >
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-6 sm:pt-6">
           <h2 id="payment-title" className="text-start text-xl font-display font-bold text-ink">
             {ar ? 'الدفع' : 'Payment'}
           </h2>
@@ -193,156 +192,161 @@ export function PaymentModal({ paymentMethods, onSuccess, onClose }: Props) {
             onClick={close}
             disabled={pending}
             aria-label={ar ? 'إغلاق' : 'Close'}
-            className="size-11 shrink-0 rounded-control border border-line text-xl text-ink-soft disabled:opacity-40"
+            className="btn-icon"
           >
             ×
           </button>
         </div>
 
-        {error && (
-          <div role="alert" className="rounded-control bg-coral-50 text-coral-600 text-sm px-4 py-3">
-            {error}
-          </div>
-        )}
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6">
+          {error && (
+            <div role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-sm font-medium text-coral-600">
+              {error}
+            </div>
+          )}
 
-        {rows.map((row) => {
-          const method = methodOf(row)
-          // What this row may still cover, given the other rows
-          const dueP = remainingP + toPiastres(row.amount)
-          const overpaid = method?.type !== 'cash' && toPiastres(row.amount) > dueP
-          return (
-            <fieldset key={row.id} disabled={pending} className="space-y-2 rounded-control border border-line p-3">
-              <div className="flex items-end gap-2">
-                <label className="min-w-0 flex-1 space-y-1 text-sm text-ink-soft">
-                  <span className="block">{ar ? 'طريقة الدفع' : 'Method'}</span>
-                  <select
-                    value={row.methodId}
-                    onChange={(e) => updateRow(row.id, { methodId: e.target.value, reference: '' })}
-                    className={inputClass}
-                  >
-                    {paymentMethods.map((m) => (
-                      <option key={m._id} value={m._id}>
-                        {ar ? m.nameAr : m.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {rows.length === 1 ? (
-                  <div className="w-32 space-y-1 text-sm text-ink-soft">
-                    <span className="block">{ar ? 'المبلغ' : 'Amount'}</span>
-                    <span className="flex h-11 items-center text-base font-semibold text-ink">
-                      {money(totalP)} {currency}
-                    </span>
-                  </div>
-                ) : (
-                  <label className="w-32 space-y-1 text-sm text-ink-soft">
-                    <span className="block">{ar ? 'المبلغ' : 'Amount'}</span>
+          {rows.map((row) => {
+            const method = methodOf(row)
+            // What this row may still cover, given the other rows
+            const dueP = remainingP + toPiastres(row.amount)
+            const overpaid = method?.type !== 'cash' && toPiastres(row.amount) > dueP
+            return (
+              <fieldset key={row.id} disabled={pending} className="space-y-2 rounded-control border border-line p-3">
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="min-w-36 flex-1 space-y-1 text-sm text-ink-soft">
+                    <span className="block">{ar ? 'طريقة الدفع' : 'Method'}</span>
+                    <select
+                      value={row.methodId}
+                      onChange={(e) => updateRow(row.id, { methodId: e.target.value, reference: '' })}
+                      className={inputClass}
+                    >
+                      {paymentMethods.map((m) => (
+                        <option key={m._id} value={m._id}>
+                          {ar ? m.nameAr : m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {rows.length === 1 ? (
+                    <div className="w-28 space-y-1 text-sm text-ink-soft">
+                      <span className="block">{ar ? 'المبلغ' : 'Amount'}</span>
+                      <span className="flex h-11 items-center text-base font-semibold text-ink">
+                        {money(totalP)} {currency}
+                      </span>
+                    </div>
+                  ) : (
+                    <label className="w-28 space-y-1 text-sm text-ink-soft">
+                      <span className="block">{ar ? 'المبلغ' : 'Amount'}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        dir="ltr"
+                        inputMode="decimal"
+                        value={row.amount}
+                        onChange={(e) => updateRow(row.id, { amount: e.target.value })}
+                        className={inputClass}
+                      />
+                    </label>
+                  )}
+                  {rows.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setRows((prev) => prev.filter((r) => r.id !== row.id))}
+                      aria-label={ar ? 'حذف الدفعة' : 'Remove payment'}
+                      className="btn-icon border-0 text-coral-600"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+                {overpaid && (
+                  <p className="text-sm font-medium text-coral-600">
+                    {ar ? 'المبلغ أكبر من المستحق' : 'Amount is more than what is due'}
+                  </p>
+                )}
+                {method?.requiresReferenceNumber && (
+                  <label className="block space-y-1 text-sm text-ink-soft">
+                    <span className="block">{ar ? 'الرقم المرجعي' : 'Reference'}</span>
                     <input
-                      type="number"
-                      min={0}
-                      step="0.01"
+                      type="text"
+                      required
                       dir="ltr"
-                      inputMode="decimal"
-                      value={row.amount}
-                      onChange={(e) => updateRow(row.id, { amount: e.target.value })}
+                      value={row.reference}
+                      onChange={(e) => updateRow(row.id, { reference: e.target.value })}
                       className={inputClass}
                     />
                   </label>
                 )}
-                {rows.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setRows((prev) => prev.filter((r) => r.id !== row.id))}
-                    aria-label={ar ? 'حذف الدفعة' : 'Remove payment'}
-                    className="size-11 shrink-0 rounded-control text-xl text-coral-600"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-              {overpaid && (
-                <p className="text-xs text-coral-600">
-                  {ar ? 'المبلغ أكبر من المستحق' : 'Amount is more than what is due'}
+              </fieldset>
+            )
+          })}
+
+          {rows.length < MAX_ROWS && paymentMethods.length > 0 && (
+            <button
+              type="button"
+              onClick={addRow}
+              disabled={pending}
+              className="btn btn-soft"
+            >
+              {ar ? 'إضافة طريقة دفع' : 'Add payment'}
+            </button>
+          )}
+
+          {hasCash && (
+            <div className="space-y-1">
+              <label className="block space-y-1 text-sm text-ink-soft">
+                <span className="block">{ar ? 'النقدية المستلمة' : 'Cash received'}</span>
+                <input
+                  type="number"
+                  min={cashP / 100}
+                  step="0.01"
+                  dir="ltr"
+                  inputMode="decimal"
+                  value={receivedValue}
+                  disabled={pending}
+                  onChange={(e) => setReceived(e.target.value)}
+                  className={inputClass}
+                />
+              </label>
+              {receivedP < cashP ? (
+                <p className="text-sm font-medium text-coral-600">
+                  {ar ? 'أقل من المبلغ النقدي' : 'Less than the cash amount'}
+                </p>
+              ) : (
+                <p className="text-sm text-ink-soft">
+                  {ar ? 'الباقي للعميل' : 'Change'}: {money(receivedP - cashP)} {currency}
                 </p>
               )}
-              {method?.requiresReferenceNumber && (
-                <label className="block space-y-1 text-sm text-ink-soft">
-                  <span className="block">{ar ? 'الرقم المرجعي' : 'Reference'}</span>
-                  <input
-                    type="text"
-                    required
-                    dir="ltr"
-                    value={row.reference}
-                    onChange={(e) => updateRow(row.id, { reference: e.target.value })}
-                    className={inputClass}
-                  />
-                </label>
-              )}
-            </fieldset>
-          )
-        })}
+            </div>
+          )}
 
-        {rows.length < MAX_ROWS && paymentMethods.length > 0 && (
-          <button
-            type="button"
-            onClick={addRow}
-            disabled={pending}
-            className="min-h-11 rounded-control bg-primary-soft text-primary-ink font-medium"
-          >
-            {ar ? 'إضافة طريقة دفع' : 'Add payment'}
-          </button>
-        )}
-
-        {hasCash && (
-          <div className="space-y-1">
-            <label className="block space-y-1 text-sm text-ink-soft">
-              <span className="block">{ar ? 'النقدية المستلمة' : 'Cash received'}</span>
-              <input
-                type="number"
-                min={cashP / 100}
-                step="0.01"
-                dir="ltr"
-                inputMode="decimal"
-                value={receivedValue}
-                disabled={pending}
-                onChange={(e) => setReceived(e.target.value)}
-                className={inputClass}
-              />
-            </label>
-            {receivedP < cashP ? (
-              <p className="text-xs text-coral-600">
-                {ar ? 'أقل من المبلغ النقدي' : 'Less than the cash amount'}
-              </p>
-            ) : (
-              <p className="text-sm text-ink-soft">
-                {ar ? 'الباقي للعميل' : 'Change'}: {money(receivedP - cashP)} {currency}
-              </p>
-            )}
-          </div>
-        )}
-
-        <div className="space-y-1 border-t border-line pt-3 text-sm">
-          <div className="flex justify-between font-semibold text-base text-ink">
-            <span>{ar ? 'الإجمالي' : 'Total'}</span>
-            <span>{money(totalP)} {currency}</span>
-          </div>
-          <div className="flex justify-between text-muted">
-            <span>{ar ? 'المدفوع' : 'Paid'}</span>
-            <span>{money(paidP)} {currency}</span>
-          </div>
-          <div className={`flex justify-between ${remainingP === 0 ? 'text-muted' : 'text-coral-600'}`}>
-            <span>{ar ? 'المتبقي' : 'Remaining'}</span>
-            <span dir="ltr">{money(remainingP)}</span>
-          </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={!canConfirm}
-          className="min-h-12 shrink-0 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
-        >
-          {pending ? (ar ? 'جارٍ التأكيد...' : 'Confirming...') : ar ? 'تأكيد' : 'Confirm'}
-        </button>
+        <div className="shrink-0 space-y-3 border-t border-line bg-surface px-4 pb-4 pt-3 sm:px-6 sm:pb-6">
+          <div className="space-y-1 text-sm">
+            <div className="flex justify-between font-semibold text-base text-ink">
+              <span>{ar ? 'الإجمالي' : 'Total'}</span>
+              <span>{money(totalP)} {currency}</span>
+            </div>
+            <div className="flex justify-between text-muted">
+              <span>{ar ? 'المدفوع' : 'Paid'}</span>
+              <span>{money(paidP)} {currency}</span>
+            </div>
+            <div className={`flex justify-between ${remainingP === 0 ? 'text-muted' : 'text-coral-600'}`}>
+              <span>{ar ? 'المتبقي' : 'Remaining'}</span>
+              <span dir="ltr">{money(remainingP)}</span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={!canConfirm}
+            className="btn btn-primary btn-lg w-full"
+          >
+            {pending ? (ar ? 'جارٍ التأكيد...' : 'Confirming...') : ar ? 'تأكيد' : 'Confirm'}
+          </button>
+        </div>
       </form>
     </div>
   )
@@ -358,12 +362,12 @@ export function SaleSuccessDialog({ sale, onClose }: { sale: SaleResult; onClose
   useDialog(buttonRef, onClose)
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4">
+    <div className="dialog-overlay">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="sale-done-title"
-        className="w-full max-w-sm space-y-4 rounded-shell bg-surface p-6 text-center shadow-pop"
+        className="dialog-panel max-w-sm space-y-4 overflow-y-auto text-center"
       >
         <h2 id="sale-done-title" className="text-xl font-display font-bold text-ink">
           {ar ? 'تم البيع' : 'Sale complete'}
@@ -382,7 +386,7 @@ export function SaleSuccessDialog({ sale, onClose }: { sale: SaleResult; onClose
         <button
           type="button"
           onClick={() => window.print()}
-          className="w-full min-h-12 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary btn-lg w-full"
         >
           {ar ? 'طباعة الإيصال' : 'Print receipt'}
         </button>
@@ -390,7 +394,7 @@ export function SaleSuccessDialog({ sale, onClose }: { sale: SaleResult; onClose
           ref={buttonRef}
           type="button"
           onClick={onClose}
-          className="w-full min-h-12 rounded-control bg-primary text-on-primary font-medium"
+          className="btn btn-primary btn-lg w-full"
         >
           {ar ? 'عملية بيع جديدة' : 'New sale'}
         </button>

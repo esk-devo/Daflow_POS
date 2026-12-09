@@ -4,6 +4,7 @@
     "clearConfirm": "Clearing the cart discards this sale's payment key. If a payment was just attempted, check the orders first."
   },
   "scan": {
+    "typeCode": "Type code",
     "label": "Scan a barcode or type a code",
     "soldOut": "Sold out",
     "unavailable": "This item is not available for sale",
@@ -373,6 +374,15 @@
     "retry": "Retry"
   },
   "login": {
+    "headline": "Every shift and every sale, in one place.",
+    "heroDesc": "Record sales, returns, expenses and stock transfers from one fast screen.",
+    "chipShiftOpen": "Shift open",
+    "chipShiftOpenDetail": "Ready to sell",
+    "chipSale": "Sale completed",
+    "chipSaleDetail": "Paid successfully",
+    "chipReturn": "Return processed",
+    "chipReturnDetail": "Refund issued",
+    "note": "Accounts are created by your administrator.",
     "title": "Sign in",
     "subtitle": "Enter your details to access the POS",
     "email": "Email",
@@ -381,6 +391,16 @@
     "submitting": "Signing in...",
     "showPassword": "Show",
     "hidePassword": "Hide"
+  },
+  "sell": {
+    "categories": "Categories",
+    "items": "Items",
+    "removeItem": "Remove item",
+    "themeToDark": "Dark mode",
+    "themeToLight": "Light mode",
+    "navLabel": "Navigation",
+    "cart": "Cart",
+    "cartCount": "Cart ({{count}})"
   },
   "shift": {
     "title": "Open shift",

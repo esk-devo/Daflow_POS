@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { OrdersHeader } from '../../components/layout/OrdersHeader'
+import { Spinner } from '../../components/ui/Spinner'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { useAuth } from '../../context/AuthContext'
 import { apiClient } from '../../utils/apiClient'
 import { cairoInstant, formatDateTime, formatMoney } from '../../utils/orderFormat'
@@ -10,12 +12,11 @@ import type { NamedRef, OrderRow, Pagination } from '../../types'
 const emptyFilters = { from: '', to: '', invoice: '', search: '', cashier: '', channel: '', page: 1 }
 type Filters = typeof emptyFilters
 
-const inputClass =
-  'w-full h-10 px-3 rounded-control border border-line bg-surface text-sm text-ink focus-visible:border-primary'
+const inputClass = 'field'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1 text-xs text-ink-soft">
+    <label className="block space-y-1 text-sm text-ink-soft">
       <span className="block">{label}</span>
       {children}
     </label>
@@ -102,13 +103,13 @@ export function OrdersListPage() {
         <button
           type="button"
           onClick={() => navigate('/shift/open')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary"
         >
           {t('orders.backToSell')}
         </button>
       </OrdersHeader>
 
-      <div className="space-y-3 p-3">
+      <div className="space-y-3 p-3 md:p-4">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <Field label={t('orders.from')}>
             <input type="date" value={filters.from} onChange={(e) => setFilter({ from: e.target.value })} className={inputClass} />
@@ -142,19 +143,24 @@ export function OrdersListPage() {
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
-        ) : error ? (
-          <div className="flex flex-col items-center gap-4 py-16">
-            <p role="alert" className="text-coral-600">{error}</p>
-            <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
-              {t('server.retry')}
-            </button>
+          <div className="py-16">
+            <Spinner label={t('orders.loading')} />
           </div>
+        ) : error ? (
+          <EmptyState
+            tone="error"
+            title={error}
+            action={
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
+                {t('server.retry')}
+              </button>
+            }
+          />
         ) : orders.length === 0 ? (
-          <p className="py-16 text-center text-muted">{t('orders.empty')}</p>
+          <EmptyState title={t('orders.empty')} />
         ) : (
-          <div className="overflow-x-auto rounded-card bg-surface">
-            <table className="w-full whitespace-nowrap text-sm text-ink">
+          <div className="overflow-x-auto card max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+            <table className="data-table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   {columns.map((c) => (
@@ -162,19 +168,19 @@ export function OrdersListPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="md:divide-y md:divide-line">
                 {orders.map((o) => (
                   <tr key={o._id} onClick={() => navigate(`/orders/${o._id}`)} className="cursor-pointer hover:bg-surface-3">
-                    <td className="p-3">
+                    <td data-label={t(`orders.${columns[0]}`)}>
                       <Link to={`/orders/${o._id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-primary">
                         <bdi dir="ltr">{o.orderNumber}</bdi>
                       </Link>
                     </td>
-                    <td className="p-3">{o.invoiceNumber ?? '—'}</td>
-                    <td className="p-3"><bdi>{formatDateTime(o.createdAt, isAr)}</bdi></td>
-                    <td className="p-3">{o.customer?.name ?? '—'}</td>
-                    <td className="p-3">{o.itemsCount}</td>
-                    <td className="p-3">
+                    <td data-label={t(`orders.${columns[1]}`)}>{o.invoiceNumber ?? '—'}</td>
+                    <td data-label={t(`orders.${columns[2]}`)}><bdi>{formatDateTime(o.createdAt, isAr)}</bdi></td>
+                    <td data-label={t(`orders.${columns[3]}`)}>{o.customer?.name ?? '—'}</td>
+                    <td data-label={t(`orders.${columns[4]}`)}>{o.itemsCount}</td>
+                    <td data-label={t(`orders.${columns[5]}`)}>
                       <bdi>{formatMoney(o.grandTotal, o.currency, isAr)}</bdi>
                       {o.refundedAmount > 0 && (
                         <span className="block text-xs text-coral-600">
@@ -182,10 +188,10 @@ export function OrdersListPage() {
                         </span>
                       )}
                     </td>
-                    <td className="p-3">{t(`orders.statuses.${o.status}`, o.status)}</td>
-                    <td className="p-3">{t(`orders.paymentStatuses.${o.paymentStatus}`, o.paymentStatus)}</td>
-                    {readAll && <td className="p-3">{o.cashier ? nameOf(o.cashier) : '—'}</td>}
-                    {readAll && <td className="p-3">{o.branch ? nameOf(o.branch) : '—'}</td>}
+                    <td data-label={t(`orders.${columns[6]}`)}>{t(`orders.statuses.${o.status}`, o.status)}</td>
+                    <td data-label={t(`orders.${columns[7]}`)}>{t(`orders.paymentStatuses.${o.paymentStatus}`, o.paymentStatus)}</td>
+                    {readAll && <td data-label={t(`orders.${columns[8]}`)}>{o.cashier ? nameOf(o.cashier) : '—'}</td>}
+                    {readAll && <td data-label={t(`orders.${columns[9]}`)}>{o.branch ? nameOf(o.branch) : '—'}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -199,7 +205,7 @@ export function OrdersListPage() {
               type="button"
               disabled={loading || pagination.page <= 1}
               onClick={() => setFilters((prev) => ({ ...prev, page: pagination.page - 1 }))}
-              className="min-h-11 px-4 rounded-control border border-line disabled:opacity-40"
+              className="btn btn-secondary"
             >
               {t('orders.previous')}
             </button>
@@ -208,7 +214,7 @@ export function OrdersListPage() {
               type="button"
               disabled={loading || pagination.page >= pagination.pages}
               onClick={() => setFilters((prev) => ({ ...prev, page: pagination.page + 1 }))}
-              className="min-h-11 px-4 rounded-control border border-line disabled:opacity-40"
+              className="btn btn-secondary"
             >
               {t('orders.next')}
             </button>

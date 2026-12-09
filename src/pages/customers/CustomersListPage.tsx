@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { CustomerFormDialog } from '../../components/features/customers/CustomerFormDialog'
 import { OrdersHeader } from '../../components/layout/OrdersHeader'
+import { Spinner } from '../../components/ui/Spinner'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { useAuth } from '../../context/AuthContext'
 import { apiClient } from '../../utils/apiClient'
 import { canManageCustomers, customerMoney } from '../../utils/customers'
@@ -66,7 +68,7 @@ export function CustomersListPage() {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="min-h-11 px-4 rounded-control bg-primary text-on-primary font-medium"
+            className="btn btn-primary"
           >
             {t('customers.add')}
           </button>
@@ -75,14 +77,14 @@ export function CustomersListPage() {
         <button
           type="button"
           onClick={() => navigate('/shift/open')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary"
         >
           {t('orders.backToSell')}
         </button>
       </OrdersHeader>
 
-      <div className="space-y-3 p-3">
-        <label className="block max-w-sm space-y-1 text-xs text-ink-soft">
+      <div className="space-y-3 p-3 md:p-4">
+        <label className="block max-w-sm space-y-1 text-sm text-ink-soft">
           <span className="block">{t('customers.search')}</span>
           <input
             type="text"
@@ -90,24 +92,29 @@ export function CustomersListPage() {
             value={filters.search}
             // A new search goes back to the first page
             onChange={(e) => setFilters({ search: e.target.value, page: 1 })}
-            className="w-full h-10 px-3 rounded-control border border-line bg-surface text-sm text-ink focus-visible:border-primary"
+            className="field"
           />
         </label>
 
         {loading ? (
-          <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
-        ) : error ? (
-          <div className="flex flex-col items-center gap-4 py-16">
-            <p role="alert" className="text-coral-600">{error}</p>
-            <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
-              {t('server.retry')}
-            </button>
+          <div className="py-16">
+            <Spinner label={t('orders.loading')} />
           </div>
+        ) : error ? (
+          <EmptyState
+            tone="error"
+            title={error}
+            action={
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
+                {t('server.retry')}
+              </button>
+            }
+          />
         ) : customers.length === 0 ? (
-          <p className="py-16 text-center text-muted">{t('customers.empty')}</p>
+          <EmptyState title={t('customers.empty')} />
         ) : (
-          <div className="overflow-x-auto rounded-card bg-surface">
-            <table className="w-full whitespace-nowrap text-sm text-ink">
+          <div className="overflow-x-auto card max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+            <table className="data-table">
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
                   {columns.map((c) => (
@@ -115,20 +122,20 @@ export function CustomersListPage() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="md:divide-y md:divide-line">
                 {customers.map((c) => (
                   <tr key={c._id} onClick={() => navigate(`/customers/${c._id}`)} className="cursor-pointer hover:bg-surface-3">
-                    <td className="p-3">
+                    <td data-label={t(`customers.${columns[0]}`)}>
                       <Link to={`/customers/${c._id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-primary">
                         <bdi>{c.name}</bdi>
                       </Link>
                     </td>
-                    <td className="p-3"><bdi dir="ltr">{c.phone}</bdi></td>
-                    <td className="p-3">{t(`customers.types.${c.customerType}`)}</td>
-                    <td className="p-3">{c.totalOrders}</td>
-                    <td className="p-3"><bdi>{customerMoney(c.totalSpent, isAr)}</bdi></td>
-                    <td className="p-3">{c.lastOrderAt ? <bdi>{formatDateTime(c.lastOrderAt, isAr)}</bdi> : '—'}</td>
-                    <td className="p-3">{t(c.isActive ? 'customers.active' : 'customers.inactive')}</td>
+                    <td data-label={t(`customers.${columns[1]}`)}><bdi dir="ltr">{c.phone}</bdi></td>
+                    <td data-label={t(`customers.${columns[2]}`)}>{t(`customers.types.${c.customerType}`)}</td>
+                    <td data-label={t(`customers.${columns[3]}`)}>{c.totalOrders}</td>
+                    <td data-label={t(`customers.${columns[4]}`)}><bdi>{customerMoney(c.totalSpent, isAr)}</bdi></td>
+                    <td data-label={t(`customers.${columns[5]}`)}>{c.lastOrderAt ? <bdi>{formatDateTime(c.lastOrderAt, isAr)}</bdi> : '—'}</td>
+                    <td data-label={t(`customers.${columns[6]}`)}>{t(c.isActive ? 'customers.active' : 'customers.inactive')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -142,7 +149,7 @@ export function CustomersListPage() {
               type="button"
               disabled={loading || pagination.page <= 1}
               onClick={() => setFilters((prev) => ({ ...prev, page: pagination.page - 1 }))}
-              className="min-h-11 px-4 rounded-control border border-line disabled:opacity-40"
+              className="btn btn-secondary"
             >
               {t('orders.previous')}
             </button>
@@ -151,7 +158,7 @@ export function CustomersListPage() {
               type="button"
               disabled={loading || pagination.page >= pagination.pages}
               onClick={() => setFilters((prev) => ({ ...prev, page: pagination.page + 1 }))}
-              className="min-h-11 px-4 rounded-control border border-line disabled:opacity-40"
+              className="btn btn-secondary"
             >
               {t('orders.next')}
             </button>

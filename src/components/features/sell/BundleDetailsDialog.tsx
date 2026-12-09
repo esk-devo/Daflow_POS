@@ -37,7 +37,7 @@ export function BundleDetailsDialog({ bundle, onAdd, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
+      className="dialog-overlay"
       onClick={(e) => {
         // Only a click on the overlay itself closes the dialog
         if (e.target === e.currentTarget) onClose()
@@ -49,7 +49,7 @@ export function BundleDetailsDialog({ bundle, onAdd, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="bundle-details-title"
-        className="flex max-h-[90vh] w-full max-w-md flex-col gap-4 rounded-shell bg-surface p-6 shadow-pop outline-none"
+        className="dialog-panel flex max-w-md flex-col gap-4"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="bundle-details-title" className="text-start text-xl font-display font-bold text-ink">
@@ -59,7 +59,7 @@ export function BundleDetailsDialog({ bundle, onAdd, onClose }: Props) {
             type="button"
             onClick={onClose}
             aria-label={isEn ? 'Close' : 'إغلاق'}
-            className="size-11 shrink-0 rounded-control border border-line text-xl text-ink-soft"
+            className="btn-icon"
           >
             ×
           </button>
@@ -110,7 +110,7 @@ export function BundleDetailsDialog({ bundle, onAdd, onClose }: Props) {
           type="button"
           disabled={!canAdd}
           onClick={() => onAdd(choiceItems.map((i) => ({ itemIndex: i.index, variationId: picked[i.index] })))}
-          className="min-h-12 shrink-0 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
+          className="btn btn-primary btn-lg shrink-0"
         >
           {isEn ? 'Add to cart' : 'أضف إلى العربة'}
         </button>

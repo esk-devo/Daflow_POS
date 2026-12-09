@@ -66,14 +66,14 @@ export function CustomerDetailsPage() {
             <button
               type="button"
               onClick={() => setDialog('edit')}
-              className="min-h-11 px-4 rounded-control bg-primary text-on-primary font-medium"
+              className="btn btn-primary"
             >
               {t('customers.edit')}
             </button>
             <button
               type="button"
               onClick={() => setDialog('delete')}
-              className="min-h-11 px-4 rounded-control border border-line text-coral-600 font-medium"
+              className="btn btn-secondary text-coral-600"
             >
               {t('customers.delete')}
             </button>
@@ -82,7 +82,7 @@ export function CustomerDetailsPage() {
         <button
           type="button"
           onClick={() => navigate('/customers')}
-          className="min-h-11 px-4 rounded-control border border-line text-ink-soft font-medium"
+          className="btn btn-secondary"
         >
           {t('orders.backToList')}
         </button>
@@ -95,7 +95,7 @@ export function CustomerDetailsPage() {
               {notFound ? t('customers.notFound') : ((isAr ? body?.messageAr : body?.message) ?? t('orders.loadError'))}
             </p>
             {!notFound && (
-              <button type="button" onClick={() => setRetry((n) => n + 1)} className="px-4 py-2 rounded-control bg-primary text-on-primary">
+              <button type="button" onClick={() => setRetry((n) => n + 1)} className="btn btn-primary">
                 {t('server.retry')}
               </button>
             )}
@@ -104,7 +104,7 @@ export function CustomerDetailsPage() {
           <div className="py-16 text-center text-sm text-muted">{t('orders.loading')}</div>
         ) : (
           <>
-            <div className="space-y-3 rounded-card bg-surface p-4 text-sm">
+            <div className="space-y-3 card p-4 text-sm">
               {customer.avatar && (
                 <img src={imageUrl(customer.avatar)} alt="" className="size-24 rounded-card object-cover" />
               )}
@@ -135,8 +135,8 @@ export function CustomerDetailsPage() {
             {data.orders.length === 0 ? (
               <p className="py-8 text-center text-muted">{t('orders.empty')}</p>
             ) : (
-              <div className="overflow-x-auto rounded-card bg-surface">
-                <table className="w-full whitespace-nowrap text-sm text-ink">
+              <div className="overflow-x-auto card max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+                <table className="data-table">
                   <thead>
                     <tr className="border-b border-line text-xs text-muted">
                       {orderColumns.map((c) => (
@@ -144,7 +144,7 @@ export function CustomerDetailsPage() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line">
+                  <tbody className="md:divide-y md:divide-line">
                     {data.orders.map((o) => (
                       // Only orders this cashier may open are links
                       <tr
@@ -152,7 +152,7 @@ export function CustomerDetailsPage() {
                         onClick={o.canOpen ? () => navigate(`/orders/${o._id}`) : undefined}
                         className={o.canOpen ? 'cursor-pointer hover:bg-surface-3' : undefined}
                       >
-                        <td className="p-3">
+                        <td data-label={t(`orders.${orderColumns[0]}`)}>
                           {o.canOpen ? (
                             <Link to={`/orders/${o._id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-primary">
                               <bdi dir="ltr">{o.orderNumber}</bdi>
@@ -161,12 +161,12 @@ export function CustomerDetailsPage() {
                             <bdi dir="ltr">{o.orderNumber}</bdi>
                           )}
                         </td>
-                        <td className="p-3"><bdi>{formatDateTime(o.createdAt, isAr)}</bdi></td>
-                        <td className="p-3">{money(o.grandTotal)}</td>
-                        <td className="p-3">{money(o.refundedAmount)}</td>
-                        <td className="p-3">{o.invoiceNumber ?? '—'}</td>
-                        <td className="p-3">{t(`orders.statuses.${o.status}`, o.status)}</td>
-                        <td className="p-3">{t(`orders.paymentStatuses.${o.paymentStatus}`, o.paymentStatus)}</td>
+                        <td data-label={t(`orders.${orderColumns[1]}`)}><bdi>{formatDateTime(o.createdAt, isAr)}</bdi></td>
+                        <td data-label={t(`orders.${orderColumns[2]}`)}>{money(o.grandTotal)}</td>
+                        <td data-label={t(`orders.${orderColumns[3]}`)}>{money(o.refundedAmount)}</td>
+                        <td data-label={t(`orders.${orderColumns[4]}`)}>{o.invoiceNumber ?? '—'}</td>
+                        <td data-label={t(`orders.${orderColumns[5]}`)}>{t(`orders.statuses.${o.status}`, o.status)}</td>
+                        <td data-label={t(`orders.${orderColumns[6]}`)}>{t(`orders.paymentStatuses.${o.paymentStatus}`, o.paymentStatus)}</td>
                       </tr>
                     ))}
                   </tbody>

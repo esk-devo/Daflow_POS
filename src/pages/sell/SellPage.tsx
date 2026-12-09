@@ -13,12 +13,17 @@ import { DiscountDialog } from '../../components/features/sell/DiscountDialog'
 import { CustomerPickerDialog } from '../../components/features/sell/CustomerPickerDialog'
 import { BundleCard } from '../../components/features/sell/BundleCard'
 import { BundleDetailsDialog } from '../../components/features/sell/BundleDetailsDialog'
+import { Spinner } from '../../components/ui/Spinner'
+import { EmptyState } from '../../components/ui/EmptyState'
 import type { PosProduct, PosBundle, PosCategory } from '../../types'
+import { isCoarsePointer } from '../../utils/pointer'
 
 export default function SellPage() {
   const { t, i18n } = useTranslation()
-  const { setCatalogMeta, addProduct, addBundle, clearCart, catalogMeta, discountId, setDiscountId, customer, setCustomer, saleSent } = useCart()
+  const { setCatalogMeta, addProduct, addBundle, clearCart, catalogMeta, discountId, setDiscountId, customer, setCustomer, saleSent, lines } = useCart()
   const [paying, setPaying] = useState(false)
+  // Phones only: whether the cart bottom sheet is expanded (the side column at lg ignores it)
+  const [cartOpen, setCartOpen] = useState(false)
   const [discountsOpen, setDiscountsOpen] = useState(false)
   const [customersOpen, setCustomersOpen] = useState(false)
   // A count, because quick scans can overlap
@@ -102,27 +107,40 @@ export default function SellPage() {
   const scanRef = useRef<HTMLInputElement>(null)
   const modalOpen = paying || !!sale || !!detailsProduct || discountsOpen || !!detailsBundle
   useEffect(() => {
-    if (!modalOpen) scanRef.current?.focus()
+    // Touch devices keep focus on the tapped button, so the keyboard stays closed
+    if (!modalOpen && !isCoarsePointer()) scanRef.current?.focus()
   }, [modalOpen])
+
+  // Escape folds the expanded cart sheet back down
+  useEffect(() => {
+    if (!cartOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCartOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [cartOpen])
+  const cartCount = lines.reduce((sum, l) => sum + l.quantity, 0)
 
   return (
     <div
-      className="flex h-[calc(100vh-56px)] overflow-hidden lg:h-full"
+      className="relative flex h-full flex-col overflow-hidden lg:flex-row"
       // Otherwise the Enter of the next scan would press the last clicked button again
       // The search box keeps its focus while the cashier types in it
       onClick={() => {
+        if (isCoarsePointer()) return
         if (!modalOpen && document.activeElement !== searchRef.current) scanRef.current?.focus()
       }}
     >
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="flex shrink-0 flex-wrap items-start gap-2 px-3 pt-3">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex shrink-0 flex-col gap-2 px-3 pt-3 md:flex-row md:items-start">
           <ScanInput
             inputRef={scanRef}
             onFound={handleAdd}
             onPendingChange={(delta) => setPendingScans((n) => n + delta)}
           />
           {/* Not a form: Enter does nothing here */}
-          <div className="relative min-w-48 flex-1">
+          <div className="relative min-w-0 flex-1">
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -130,7 +148,7 @@ export default function SellPage() {
               stroke="currentColor"
               strokeWidth={2}
               strokeLinecap="round"
-              className="pointer-events-none absolute start-3 top-3 size-4 text-muted"
+              className="pointer-events-none absolute start-3 top-3.5 size-4 text-muted"
             >
               <path d="M20 20l-4-4M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0z" />
             </svg>
@@ -142,7 +160,7 @@ export default function SellPage() {
               aria-label={t('search.label')}
               placeholder={t('search.label')}
               autoComplete="off"
-              className="w-full h-10 ps-9 pe-10 rounded-control border border-line bg-surface text-sm text-ink focus-visible:border-primary"
+              className="field ps-9 pe-11"
             />
             {searchText && (
               <button
@@ -152,7 +170,7 @@ export default function SellPage() {
                   searchRef.current?.focus()
                 }}
                 aria-label={t('search.clear')}
-                className="absolute end-0 top-0 size-10 text-xl text-ink-soft"
+                className="absolute end-0 top-0 size-11 text-xl text-ink-soft"
               >
                 ×
               </button>
@@ -160,32 +178,43 @@ export default function SellPage() {
           </div>
         </div>
         <CategoryBar categories={categories} selected={selectedCategory} onSelect={setSelectedCategory} />
-        <div className="flex-1 overflow-y-auto p-3">
+        <div className="flex-1 overflow-y-auto border-t border-line p-3 max-lg:pb-40">
           {/* Bundles have no category or search filter, so they keep their own strip */}
           {bundles.length > 0 && (
             <section aria-labelledby="bundles-title" className="mb-3">
               <h2 id="bundles-title" className="mb-2 text-start text-sm font-medium text-ink-soft">
                 {i18n.language === 'ar' ? 'العروض' : 'Bundles'}
               </h2>
-              <div className="flex gap-3 overflow-x-auto pb-1">
+              <div className="flex scroll-px-3 gap-3 overflow-x-auto pb-1">
                 {bundles.map((b) => <BundleCard key={b._id} bundle={b} onOpen={setDetailsBundle} />)}
               </div>
             </section>
           )}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          <div className="mb-3 flex items-center gap-2">
+            <h2 className="text-start text-base font-semibold text-ink">{t('sell.items')}</h2>
+            {!loading && !error && <span className="badge">{products.length}</span>}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] sm:gap-[18px]">
             {loading ? (
-              <div className="col-span-full flex items-center justify-center py-16 text-muted text-sm">
-                جارٍ التحميل...
+              <div className="col-span-full py-16">
+                <Spinner label={t('orders.loading')} />
               </div>
             ) : error ? (
-              <div className="col-span-full flex flex-col items-center justify-center gap-4 py-16">
-                <p className="text-coral-600">{error}</p>
-                <button onClick={() => window.location.reload()} className="px-4 py-2 rounded-control bg-primary text-on-primary">
-                  إعادة المحاولة
-                </button>
+              <div className="col-span-full">
+                <EmptyState
+                  tone="error"
+                  title={error}
+                  action={
+                    <button type="button" onClick={() => window.location.reload()} className="btn btn-primary">
+                      {t('server.retry')}
+                    </button>
+                  }
+                />
               </div>
             ) : products.length === 0 ? (
-              <p className="col-span-full text-center text-muted py-16">{t('search.empty')}</p>
+              <div className="col-span-full">
+                <EmptyState title={t('search.empty')} />
+              </div>
             ) : (
               products.map((p) => <ProductCard key={p._id} product={p} onOpen={setDetailsProduct} />)
             )}
@@ -193,7 +222,43 @@ export default function SellPage() {
         </div>
       </div>
 
-      <div className="w-72 shrink-0 border-s border-line bg-surface flex flex-col">
+      {/* Scrim behind the expanded sheet; the sheet closes with a tap on it or with Escape */}
+      {cartOpen && (
+        <div aria-hidden="true" className="absolute inset-0 z-20 bg-ink/40 lg:hidden" onClick={() => setCartOpen(false)} />
+      )}
+
+      {/*
+        One CartPanel for every width. At lg and up this is the side column. Below lg it is a bottom sheet,
+        pinned to the bottom: collapsed it shows only the total and the checkout button, expanded it takes
+        85% of the height. CartPanel folds its own sections with the data-collapsed attribute (CSS only).
+      */}
+      <aside
+        aria-label={t('sell.cart')}
+        data-collapsed={!cartOpen}
+        className={`group/sheet absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-shell border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-pop lg:static lg:z-auto lg:h-auto lg:w-80 lg:shrink-0 lg:rounded-none lg:border-s lg:border-t-0 lg:pb-0 lg:shadow-none xl:w-96 ${
+          cartOpen ? 'h-[85dvh]' : ''
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => setCartOpen((open) => !open)}
+          aria-expanded={cartOpen}
+          className="flex min-h-11 shrink-0 items-center justify-between gap-3 px-4 text-sm font-semibold text-ink lg:hidden"
+        >
+          <span>{t('sell.cartCount', { count: cartCount })}</span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={`size-5 text-muted transition-transform ${cartOpen ? 'rotate-180' : ''}`}
+          >
+            <path d="M6 15l6-6 6 6" />
+          </svg>
+        </button>
         <CartPanel
           bundles={bundles}
           scanPending={pendingScans > 0}
@@ -201,7 +266,7 @@ export default function SellPage() {
           onOpenDiscounts={() => setDiscountsOpen(true)}
           onOpenCustomers={() => setCustomersOpen(true)}
         />
-      </div>
+      </aside>
 
       {paying && catalogMeta && (
         <PaymentModal

@@ -19,7 +19,7 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024
 
 const inputClass =
-  'w-full h-11 px-3 rounded-control border border-line bg-surface text-ink focus-visible:border-primary'
+  'field'
 
 export function CustomerFormDialog({ customer, onSaved, onClose }: Props) {
   const { t, i18n } = useTranslation()
@@ -118,7 +118,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: Props) {
   )
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4">
+    <div className="dialog-overlay">
       <form
         ref={dialogRef}
         tabIndex={-1}
@@ -126,7 +126,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="customer-form-title"
-        className="flex max-h-[90vh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-shell bg-surface p-6 text-sm text-ink-soft shadow-pop outline-none"
+        className="dialog-panel flex max-w-md flex-col gap-4 overflow-y-auto text-sm text-ink-soft"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 id="customer-form-title" className="text-start text-xl font-display font-bold text-ink">
@@ -137,7 +137,7 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: Props) {
             onClick={close}
             disabled={pending}
             aria-label={t('returns.close')}
-            className="size-11 shrink-0 rounded-control border border-line text-xl text-ink-soft disabled:opacity-40"
+            className="btn-icon disabled:opacity-40"
           >
             ×
           </button>
@@ -168,13 +168,13 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: Props) {
               maxLength={500}
               value={fields.notes}
               onChange={(e) => setFields({ ...fields, notes: e.target.value })}
-              className="w-full rounded-control border border-line bg-surface px-3 py-2 text-ink focus-visible:border-primary"
+              className="field h-auto py-2"
             />
           </label>
           <div className="space-y-2">
             <label className="block space-y-1">
               <span className="block">{t('customers.avatar')}</span>
-              <input type="file" accept={PHOTO_TYPES.join(',')} onChange={pickPhoto} className="block w-full" />
+              <input type="file" accept={PHOTO_TYPES.join(',')} onChange={pickPhoto} className="block min-h-11 w-full py-2 text-sm file:me-3 file:min-h-9 file:cursor-pointer file:rounded-control file:border file:border-line file:bg-surface file:px-3 file:text-sm file:font-medium file:text-ink" />
             </label>
             {avatar && (
               <div className="flex items-center gap-3">
@@ -188,13 +188,13 @@ export function CustomerFormDialog({ customer, onSaved, onClose }: Props) {
         </fieldset>
 
         {failure && (
-          <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 text-coral-600">{errorText(failure)}</p>
+          <p role="alert" className="rounded-control bg-coral-50 px-4 py-3 font-medium text-coral-600">{errorText(failure)}</p>
         )}
 
         <button
           type="submit"
           disabled={pending}
-          className="min-h-12 shrink-0 rounded-control bg-primary text-on-primary font-medium disabled:opacity-40"
+          className="btn btn-primary btn-lg shrink-0"
         >
           {t(pending ? 'customers.saving' : 'customers.save')}
         </button>
